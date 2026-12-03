@@ -1,2 +1,9 @@
 _bmad-output/
 _bmad/
+
+.env
+.env.*
+/backend/target/
+/frontend/.dart_tool/
+/frontend/.flutter-plugins*
+/frontend/build/

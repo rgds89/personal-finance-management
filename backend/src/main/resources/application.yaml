@@ -1,0 +1,22 @@
+app:
+  local-authority: ${APP_LOCAL_AUTHORITY:127.0.0.1:8080}
+
+server:
+  address: 0.0.0.0
+  port: 8080
+  forward-headers-strategy: none
+
+spring:
+  application:
+    name: controle-financeiro
+  datasource:
+    url: jdbc:mysql://mysql:3306/controle_financeiro?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&connectTimeout=5000
+    username: controle
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      connection-timeout: 5000
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+  sql:
+    init:
+      mode: never

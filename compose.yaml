@@ -1,0 +1,42 @@
+services:
+  app:
+    build: .
+    environment:
+      APP_LOCAL_AUTHORITY: "127.0.0.1:${APP_PORT:-8080}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:-controle-local}"
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - acesso
+      - dados
+
+  mysql:
+    image: mysql:8.4.13.1
+    environment:
+      MYSQL_DATABASE: controle_financeiro
+      MYSQL_USER: controle
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:-controle-local}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-admin-controle-local}"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e 'SELECT 1' >/dev/null
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 30s
+    volumes:
+      - mysql:/var/lib/mysql
+    networks:
+      - dados
+
+volumes:
+  mysql:
+
+networks:
+  acesso:
+  dados:
+    internal: true

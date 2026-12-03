@@ -1,0 +1,44 @@
+databaseChangeLog:
+  - logicalFilePath: db/changelog/fontes/001-perfil-e-fonte.yaml
+  - changeSet:
+      id: 001-criar-perfil
+      author: controle-financeiro
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE perfil (
+                id BIGINT NOT NULL,
+                versao_base BIGINT NOT NULL DEFAULT 0,
+                PRIMARY KEY (id)
+              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  - changeSet:
+      id: 001-criar-fonte
+      author: controle-financeiro
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE fonte (
+                id BIGINT NOT NULL AUTO_INCREMENT,
+                perfil_id BIGINT NOT NULL,
+                instituicao VARCHAR(120) NOT NULL,
+                tipo VARCHAR(32) NOT NULL,
+                apelido VARCHAR(120) NOT NULL,
+                ativa_desde DATE NOT NULL,
+                ativa_ate DATE,
+                ultima_atualizacao_em DATETIME(6),
+                PRIMARY KEY (id),
+                CONSTRAINT fk_fonte_perfil FOREIGN KEY (perfil_id) REFERENCES perfil (id)
+              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  - changeSet:
+      id: 001-registrar-perfil-local
+      author: controle-financeiro
+      changes:
+        - insert:
+            tableName: perfil
+            columns:
+              - column:
+                  name: id
+                  valueNumeric: 1
+              - column:
+                  name: versao_base
+                  valueNumeric: 0

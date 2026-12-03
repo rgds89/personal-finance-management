@@ -1,0 +1,4 @@
+databaseChangeLog:
+  - include:
+      file: fontes/001-perfil-e-fonte.yaml
+      relativeToChangelogFile: true

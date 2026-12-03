@@ -1,0 +1,12 @@
+*
+!Dockerfile
+!backend/
+!backend/pom.xml
+!backend/src/
+!backend/src/**
+!frontend/
+!frontend/pubspec.yaml
+!frontend/lib/
+!frontend/lib/**
+!frontend/web/
+!frontend/web/**
