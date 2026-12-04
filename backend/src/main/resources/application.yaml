@@ -1,0 +1,25 @@
+server:
+    port: 8383
+spring:
+    application:
+        name: personal-finance-management
+    config:
+        # Carrega o .env da raiz do projeto (funciona rodando a partir da raiz ou de backend/)
+        import: optional:file:.env[.properties],optional:file:../.env[.properties]
+    datasource:
+        url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3307}/${MYSQL_DATABASE:personal_finance}?serverTimezone=${TZ:America/Sao_Paulo}&useSSL=false&allowPublicKeyRetrieval=true
+        username: ${MYSQL_USER:finance}
+        password: ${MYSQL_PASSWORD}
+        driver-class-name: com.mysql.cj.jdbc.Driver
+    liquibase:
+        enabled: true
+        change-log: classpath:db/changelog/db.changelog-master.yaml
+        drop-first: false
+    jpa:
+        hibernate:
+            ddl-auto: validate
+        open-in-view: false
+        properties:
+            hibernate:
+                jdbc:
+                    time_zone: ${TZ:America/Sao_Paulo}

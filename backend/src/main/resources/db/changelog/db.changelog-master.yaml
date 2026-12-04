@@ -1,0 +1,10 @@
+# Changelog principal do Liquibase.
+# Cada migration deve ser criada em db/changelog/changes/ seguindo o padrão:
+#   NNNN-descricao-curta.yaml   (ex.: 0001-create-table-account.yaml)
+# Os arquivos são aplicados em ordem alfabética. Nunca altere uma migration já aplicada;
+# crie uma nova para qualquer mudança no schema.
+databaseChangeLog:
+  - includeAll:
+      path: db/changelog/changes/
+      relativeToChangelogFile: false
+      errorIfMissingOrEmpty: false
