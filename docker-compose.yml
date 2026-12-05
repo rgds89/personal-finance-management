@@ -1,6 +1,7 @@
 services:
   mysql:
-    image: mysql:latest
+    # LTS 8.4: o volume não pode voltar de versão; troque só para outro patch 8.4 ou faça upgrade consciente.
+    image: mysql:8.4
     container_name: personal-finance-mysql
     restart: unless-stopped
     environment:
@@ -10,7 +11,8 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-finance1234}
       TZ: ${TZ:-America/Sao_Paulo}
     ports:
-      - "${MYSQL_PORT:-3306}:3306"
+      # Só na interface local: o app não é acessível de fora de casa na v1.
+      - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
     volumes:
       - ${HOME}/Documents/personal-finance-management/data:/var/lib/mysql
       - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
