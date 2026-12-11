@@ -70,6 +70,8 @@ services:
     environment:
       KEYCLOAK_URL: http://keycloak:8080
       # Autentica pelo client admin-cli do realm master com o admin de bootstrap (AD-14).
+      # O Keycloak só lê KC_BOOTSTRAP_ADMIN_* no primeiro start com banco vazio: se a senha do admin mudar
+      # no console, atualize KEYCLOAK_ADMIN_PASSWORD no .env, ou o cli sai com 401 e o realm não é aplicado.
       KEYCLOAK_USER: ${KEYCLOAK_ADMIN_USERNAME:-admin}
       KEYCLOAK_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no .env}
       KEYCLOAK_AVAILABILITYCHECK_ENABLED: "true"

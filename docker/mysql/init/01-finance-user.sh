@@ -17,9 +17,16 @@ set -euo pipefail
 : "${MYSQL_PASSWORD:?MYSQL_PASSWORD não definido}"
 : "${MYSQL_DATABASE:?MYSQL_DATABASE não definido}"
 
+# Usuário e banco entram em SQL como identificador/literal: só [A-Za-z0-9_].
+# A senha pode ter qualquer caractere; `\` e `'` são escapados para o literal SQL.
+[[ "$MYSQL_USER" =~ ^[A-Za-z0-9_]+$ ]] || { echo "MYSQL_USER só pode ter letras, números e _" >&2; exit 1; }
+[[ "$MYSQL_DATABASE" =~ ^[A-Za-z0-9_]+$ ]] || { echo "MYSQL_DATABASE só pode ter letras, números e _" >&2; exit 1; }
+PASSWORD_SQL=${MYSQL_PASSWORD//\\/\\\\}
+PASSWORD_SQL=${PASSWORD_SQL//\'/\\\'}
+
 MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=socket -uroot <<SQL
-CREATE USER IF NOT EXISTS '${MYSQL_USER}'@'%' IDENTIFIED BY '${MYSQL_PASSWORD}';
-ALTER USER '${MYSQL_USER}'@'%' IDENTIFIED BY '${MYSQL_PASSWORD}';
+CREATE USER IF NOT EXISTS '${MYSQL_USER}'@'%' IDENTIFIED BY '${PASSWORD_SQL}';
+ALTER USER '${MYSQL_USER}'@'%' IDENTIFIED BY '${PASSWORD_SQL}';
 REVOKE ALL PRIVILEGES, GRANT OPTION FROM '${MYSQL_USER}'@'%';
 GRANT ALL PRIVILEGES ON \`${MYSQL_DATABASE}\`.* TO '${MYSQL_USER}'@'%';
 GRANT ALL PRIVILEGES ON \`personal_finance_dev\`.* TO '${MYSQL_USER}'@'%';

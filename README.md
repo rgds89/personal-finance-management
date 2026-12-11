@@ -3,9 +3,15 @@
 ## Subir o ambiente
 
 ```bash
-cp .env.example .env   # ajuste as senhas
+cp .env.example .env   # preencha os segredos (vêm vazios; o compose não sobe sem eles)
 docker compose up -d
 ```
+
+Gere cada segredo com `openssl rand -hex 24`. O `.env` não vai para o git.
+
+**Senha do admin do Keycloak.** `KEYCLOAK_ADMIN_PASSWORD` só vira a senha do admin no primeiro start com banco vazio. Se você a trocar no console do Keycloak, atualize o `.env` junto: o `keycloak-config-cli` autentica com esse valor e, se ele estiver defasado, sai com erro 401 e o realm versionado não é aplicado.
+
+**Testes do backend exigem Docker.** `./mvnw test` sobe um `mysql:8.4` via Testcontainers (inclusive `@SpringBootTest` e os testes dos scripts de init). Sem daemon Docker os testes falham de propósito, em vez de serem pulados, porque cobrem a linha de base de segurança (AD-16).
 
 O compose sobe o MySQL, o Keycloak (porta 8180, só no localhost) e, por último, o `keycloak-config-cli`, que aplica o realm de `docker/keycloak/realm-finance.json` e termina.
 
@@ -21,6 +27,8 @@ O MySQL só executa `docker/mysql/init/*` quando o diretório de dados está **v
 docker exec personal-finance-mysql /docker-entrypoint-initdb.d/02-keycloak-db.sh
 docker compose up -d
 ```
+
+**Antes de rodar, confira as senhas.** `MYSQL_ROOT_PASSWORD` e `MYSQL_PASSWORD` no `.env` precisam ser **iguais aos valores já gravados no volume** (as versões antigas do compose usavam os defaults `root` e `finance1234`). O `.env` e os scripts de init não alteram a senha de um volume já inicializado: com o valor errado, o healthcheck do MySQL (`mysqladmin ping -uroot`) falha, o MySQL nunca fica `healthy`, o Keycloak e o `keycloak-config-cli` não sobem e o `docker exec` abaixo falha com `Access denied`. Se o volume foi criado com os defaults antigos, ponha `MYSQL_ROOT_PASSWORD=root` e `MYSQL_PASSWORD=finance1234` no `.env` (e troque as senhas depois, com `ALTER USER`, se quiser).
 
 O primeiro comando cria o banco `keycloak` e o usuário `keycloak` (com privilégios só nesse banco) usando `KEYCLOAK_DB_PASSWORD` do `.env`. O segundo reinicia o Keycloak e roda o `keycloak-config-cli`. Se `.env` mudou, rode `docker compose up -d` antes do `docker exec`, para o container do MySQL receber as variáveis.
 

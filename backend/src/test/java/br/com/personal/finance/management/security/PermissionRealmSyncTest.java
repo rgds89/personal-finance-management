@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -25,6 +26,10 @@ class PermissionRealmSyncTest {
 	private static final String CLIENT = "finance-bff";
 
 	private static final String SECRET_PLACEHOLDER = "$(env:REALM_CLIENT_SECRET)";
+
+	private static final Pattern SENSITIVE_KEY = Pattern.compile("password|credential|token|secret", Pattern.CASE_INSENSITIVE);
+
+	private static final Pattern ENV_PLACEHOLDER = Pattern.compile("\\$\\(env:[A-Za-z_][A-Za-z0-9_]*\\)");
 
 	private static final JsonNode REALM = readRealm();
 
@@ -96,6 +101,25 @@ class PermissionRealmSyncTest {
 		assertThat(problems).isEmpty();
 	}
 
+	@Test
+	void secretGuardCatchesLiteralCredentialsInAnyKeyAndAcceptsEnvPlaceholders() {
+		JsonNode bad = JsonMapper.builder().build().readTree("""
+				{"smtpServer": {"password": "hunter2"}, "components": [{"config": {"bindCredential": ["x"], "clientSecret": "abc"}}],
+				 "clients": [{"registrationAccessToken": "tok"}], "accessTokenLifespan": 300}
+				""");
+		List<String> problems = new ArrayList<>();
+		scan(bad, "$", problems);
+		assertThat(problems).hasSize(3).anyMatch(p -> p.contains("smtpServer.password"))
+			.anyMatch(p -> p.contains("clientSecret")).anyMatch(p -> p.contains("registrationAccessToken"));
+
+		JsonNode good = JsonMapper.builder().build().readTree("""
+				{"smtpServer": {"password": "$(env:SMTP_PASSWORD)"}, "accessTokenLifespan": 300}
+				""");
+		List<String> none = new ArrayList<>();
+		scan(good, "$", none);
+		assertThat(none).isEmpty();
+	}
+
 	private static void scan(JsonNode node, String path, List<String> problems) {
 		if (node.isObject()) {
 			node.properties().forEach(entry -> {
@@ -103,9 +127,13 @@ class PermissionRealmSyncTest {
 				if ("users".equals(entry.getKey())) {
 					problems.add("chave 'users' em " + here);
 				}
-				// Só o placeholder do compose (REALM_CLIENT_SECRET, lido pelo keycloak-config-cli) é aceito em `secret`.
-				if ("secret".equals(entry.getKey()) && !SECRET_PLACEHOLDER.equals(entry.getValue().asString())) {
-					problems.add("secret literal em " + here);
+				// Qualquer chave de credencial (password, credential, token, secret: smtpServer.password,
+				// clientSecret, bindCredential, registrationAccessToken...) só aceita placeholder $(env:VAR),
+				// lido pelo keycloak-config-cli. Valores não textuais (TTLs, flags) não são segredo.
+				if (SENSITIVE_KEY.matcher(entry.getKey()).find() && entry.getValue().isString()
+						&& !ENV_PLACEHOLDER.matcher(entry.getValue().asString()).matches()
+						&& !List.of("true", "false", "").contains(entry.getValue().asString())) {
+					problems.add("valor literal em chave sensível " + here);
 				}
 				scan(entry.getValue(), here, problems);
 			});

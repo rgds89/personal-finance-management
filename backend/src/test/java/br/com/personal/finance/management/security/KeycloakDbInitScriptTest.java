@@ -33,11 +33,12 @@ class KeycloakDbInitScriptTest {
 
 	private static final String FINANCE_SCRIPT = "/tmp/01-finance-user.sh";
 
-	private static final String FINANCE_PASSWORD = "finance-test-password";
+	// Aspas simples e barra invertida: o script precisa escapar para o literal SQL (um `'` solto quebraria o init).
+	private static final String FINANCE_PASSWORD = "fin'ance\\pass\"word";
 
 	private static final String APP_DATABASE = "personal_finance";
 
-	private static final String KEYCLOAK_PASSWORD = "kc-test-password";
+	private static final String KEYCLOAK_PASSWORD = "kc\\'test'\\password";
 
 	@Container
 	static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4")
@@ -75,7 +76,7 @@ class KeycloakDbInitScriptTest {
 		try (Connection root = connect("", "root", MYSQL.getPassword()); Statement statement = root.createStatement()) {
 			statement.execute("CREATE DATABASE IF NOT EXISTS `" + APP_DATABASE + "`");
 			// estado de um volume criado antes desta correção: o GRANT global do 01-finance-user.sh antigo
-			statement.execute("CREATE USER IF NOT EXISTS 'finance'@'%' IDENTIFIED BY '" + FINANCE_PASSWORD + "'");
+			statement.execute("CREATE USER IF NOT EXISTS 'finance'@'%' IDENTIFIED BY 'old-password'");
 			statement.execute("GRANT ALL PRIVILEGES ON *.* TO 'finance'@'%' WITH GRANT OPTION");
 		}
 
