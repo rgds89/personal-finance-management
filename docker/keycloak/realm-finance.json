@@ -1,0 +1,266 @@
+{
+  "realm": "finance",
+  "displayName": "Controle financeiro",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "editUsernameAllowed": false,
+  "loginWithEmailAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "roles": {
+    "client": {
+      "finance-bff": [
+        {
+          "name": "account:read",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "account:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "member:read",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "member:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "category:read",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "category:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "counterparty:read",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "counterparty:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "debt:read",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "debt:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "settings:read",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "settings:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "import:read",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "import:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "planning:read",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "planning:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "payroll:read",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "payroll:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "transaction:read",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "classification:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "cash:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "adjustment:write",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "insights:read",
+          "composite": false,
+          "description": "Permissão da API (AD-8)"
+        },
+        {
+          "name": "titular",
+          "composite": true,
+          "description": "Perfil titular (AD-8)",
+          "composites": {
+            "client": {
+              "finance-bff": [
+                "account:read",
+                "account:write",
+                "member:read",
+                "member:write",
+                "category:read",
+                "category:write",
+                "counterparty:read",
+                "counterparty:write",
+                "debt:read",
+                "debt:write",
+                "settings:read",
+                "settings:write",
+                "import:read",
+                "import:write",
+                "planning:read",
+                "planning:write",
+                "payroll:read",
+                "payroll:write",
+                "transaction:read",
+                "classification:write",
+                "cash:write",
+                "adjustment:write",
+                "insights:read"
+              ]
+            }
+          }
+        },
+        {
+          "name": "familiar",
+          "composite": true,
+          "description": "Perfil familiar (AD-8)",
+          "composites": {
+            "client": {
+              "finance-bff": [
+                "account:read",
+                "member:read",
+                "category:read",
+                "counterparty:read",
+                "debt:read",
+                "settings:read",
+                "import:read",
+                "planning:read",
+                "payroll:read",
+                "transaction:read",
+                "insights:read",
+                "import:write",
+                "planning:write",
+                "payroll:write",
+                "classification:write",
+                "cash:write"
+              ]
+            }
+          }
+        },
+        {
+          "name": "consulta",
+          "composite": true,
+          "description": "Perfil consulta (AD-8)",
+          "composites": {
+            "client": {
+              "finance-bff": [
+                "account:read",
+                "member:read",
+                "category:read",
+                "counterparty:read",
+                "debt:read",
+                "settings:read",
+                "import:read",
+                "planning:read",
+                "payroll:read",
+                "transaction:read",
+                "insights:read"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "finance-bff",
+      "name": "Backend BFF",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "$(env:REALM_CLIENT_SECRET)",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "http://localhost:8383",
+      "baseUrl": "http://localhost:3000",
+      "redirectUris": [
+        "http://localhost:8383/login/oauth2/code/keycloak"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "fullScopeAllowed": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "permissions",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "finance-bff",
+            "claim.name": "permissions",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ]
+}

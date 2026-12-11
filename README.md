@@ -1,1 +1,35 @@
 # personal-finance-management
+
+## Subir o ambiente
+
+```bash
+cp .env.example .env   # preencha os segredos (vêm vazios; o compose não sobe sem eles)
+docker compose up -d
+```
+
+Gere cada segredo com `openssl rand -hex 24`. O `.env` não vai para o git.
+
+**Senha do admin do Keycloak.** `KEYCLOAK_ADMIN_PASSWORD` só vira a senha do admin no primeiro start com banco vazio. Se você a trocar no console do Keycloak, atualize o `.env` junto: o `keycloak-config-cli` autentica com esse valor e, se ele estiver defasado, sai com erro 401 e o realm versionado não é aplicado.
+
+**Testes do backend exigem Docker.** `./mvnw test` sobe um `mysql:8.4` via Testcontainers (inclusive `@SpringBootTest` e os testes dos scripts de init). Sem daemon Docker os testes falham de propósito, em vez de serem pulados, porque cobrem a linha de base de segurança (AD-16).
+
+O compose sobe o MySQL, o Keycloak (porta 8180, só no localhost) e, por último, o `keycloak-config-cli`, que aplica o realm de `docker/keycloak/realm-finance.json` e termina.
+
+## Volume do MySQL já existente (atualizando de uma versão anterior)
+
+O MySQL só executa `docker/mysql/init/*` quando o diretório de dados está **vazio** (`${HOME}/Documents/personal-finance-management/data`). Se você já tinha esse volume antes de o Keycloak entrar no compose, o banco e o usuário `keycloak` não existem e o Keycloak não consegue subir.
+
+**Sintoma:** o MySQL fica `healthy`, mas `personal-finance-keycloak` reinicia em loop e o `keycloak-config-cli` nunca roda. `docker compose logs keycloak` mostra `Access denied for user 'keycloak'` ou `Unknown database 'keycloak'`.
+
+**Correção** (uma vez, com o MySQL no ar; o script é idempotente e pode ser repetido):
+
+```bash
+docker exec personal-finance-mysql /docker-entrypoint-initdb.d/02-keycloak-db.sh
+docker compose up -d
+```
+
+**Antes de rodar, confira as senhas.** `MYSQL_ROOT_PASSWORD` e `MYSQL_PASSWORD` no `.env` precisam ser **iguais aos valores já gravados no volume** (as versões antigas do compose usavam os defaults `root` e `finance1234`). O `.env` e os scripts de init não alteram a senha de um volume já inicializado: com o valor errado, o healthcheck do MySQL (`mysqladmin ping -uroot`) falha, o MySQL nunca fica `healthy`, o Keycloak e o `keycloak-config-cli` não sobem e o `docker exec` abaixo falha com `Access denied`. Se o volume foi criado com os defaults antigos, ponha `MYSQL_ROOT_PASSWORD=root` e `MYSQL_PASSWORD=finance1234` no `.env` (e troque as senhas depois, com `ALTER USER`, se quiser).
+
+O primeiro comando cria o banco `keycloak` e o usuário `keycloak` (com privilégios só nesse banco) usando `KEYCLOAK_DB_PASSWORD` do `.env`. O segundo reinicia o Keycloak e roda o `keycloak-config-cli`. Se `.env` mudou, rode `docker compose up -d` antes do `docker exec`, para o container do MySQL receber as variáveis.
+
+O mesmo vale para o usuário da aplicação (`finance`): `docker exec personal-finance-mysql /docker-entrypoint-initdb.d/01-finance-user.sh`. Esse script limita o usuário a `personal_finance` e `personal_finance_dev` e revoga o antigo `ALL PRIVILEGES ON *.*`; quem já tem o volume deve rodá-lo uma vez para que o `finance` deixe de enxergar o banco `keycloak`.
