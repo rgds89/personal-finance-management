@@ -5,10 +5,12 @@ services:
     container_name: personal-finance-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-personal_finance}
       MYSQL_USER: ${MYSQL_USER:-finance}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-finance1234}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?defina MYSQL_PASSWORD no .env}
+      # Lido por docker/mysql/init/02-keycloak-db.sh (banco e usuário do Keycloak).
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD no .env}
       TZ: ${TZ:-America/Sao_Paulo}
     ports:
       # Só na interface local: o app não é acessível de fora de casa na v1.
@@ -22,3 +24,60 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: personal-finance-keycloak
+    restart: unless-stopped
+    # Modo produção (`start`), nunca `start-dev`. HTTP liberado porque a v1 roda só em localhost (sslRequired=external).
+    command: start
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      KC_DB: mysql
+      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD no .env}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no .env}
+      TZ: ${TZ:-America/Sao_Paulo}
+    ports:
+      # 8180 -> 8080 só no localhost. A porta de gerenciamento (9000) não é publicada.
+      - "127.0.0.1:8180:8080"
+    healthcheck:
+      # A imagem não tem curl: GET /health/ready na porta de gerenciamento, de dentro do container.
+      test:
+        - "CMD-SHELL"
+        - "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"status\": \"UP\"' <&3"
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 60s
+
+  keycloak-config-cli:
+    image: adorsys/keycloak-config-cli:6.6.0-26.8.1
+    container_name: personal-finance-keycloak-config-cli
+    # Roda depois do healthcheck do Keycloak, aplica o realm de forma idempotente e termina.
+    restart: "no"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080
+      # Autentica pelo client admin-cli do realm master com o admin de bootstrap (AD-14).
+      KEYCLOAK_USER: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KEYCLOAK_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no .env}
+      KEYCLOAK_AVAILABILITYCHECK_ENABLED: "true"
+      KEYCLOAK_AVAILABILITYCHECK_TIMEOUT: 120s
+      IMPORT_FILES_LOCATIONS: /config/*.json
+      IMPORT_VARSUBSTITUTION_ENABLED: "true"
+      # Nome neutro de propósito: o config-cli lê todo KEYCLOAK_* como opção própria (KEYCLOAK_CLIENT_SECRET
+      # seria o secret de autenticação dele). Aqui só alimenta o $(env:REALM_CLIENT_SECRET) do realm.
+      REALM_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?defina KEYCLOAK_CLIENT_SECRET no .env}
+    volumes:
+      - ./docker/keycloak/realm-finance.json:/config/realm-finance.json:ro
