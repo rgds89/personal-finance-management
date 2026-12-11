@@ -24,4 +24,4 @@ docker compose up -d
 
 O primeiro comando cria o banco `keycloak` e o usuário `keycloak` (com privilégios só nesse banco) usando `KEYCLOAK_DB_PASSWORD` do `.env`. O segundo reinicia o Keycloak e roda o `keycloak-config-cli`. Se `.env` mudou, rode `docker compose up -d` antes do `docker exec`, para o container do MySQL receber as variáveis.
 
-O mesmo vale para o usuário da aplicação: `docker exec personal-finance-mysql /docker-entrypoint-initdb.d/01-finance-user.sh`.
+O mesmo vale para o usuário da aplicação (`finance`): `docker exec personal-finance-mysql /docker-entrypoint-initdb.d/01-finance-user.sh`. Esse script limita o usuário a `personal_finance` e `personal_finance_dev` e revoga o antigo `ALL PRIVILEGES ON *.*`; quem já tem o volume deve rodá-lo uma vez para que o `finance` deixe de enxergar o banco `keycloak`.
