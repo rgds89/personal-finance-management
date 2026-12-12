@@ -23,3 +23,16 @@ spring:
             hibernate:
                 jdbc:
                     time_zone: ${TZ:America/Sao_Paulo}
+app:
+    backend-url: http://localhost:8383
+    security:
+        # Origem e destino do navegador (Flutter). Tudo em localhost, nunca 127.0.0.1 (AD-10).
+        frontend-url: http://localhost:3000
+        frontend-origin: http://localhost:3000
+        # Username do Keycloak do primeiro usuário, vinculado ao app no primeiro login (AD-4). Vem do .env.
+        bootstrap-username: ${APP_SECURITY_BOOTSTRAP_USERNAME:}
+        keycloak:
+            # public-url: o que o navegador abre e o issuer conferido; internal-url: token e jwks pelo backend (AD-7).
+            public-url: http://localhost:8180
+            internal-url: http://localhost:8180
+            client-secret: ${KEYCLOAK_CLIENT_SECRET:}
