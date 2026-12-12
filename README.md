@@ -33,3 +33,15 @@ docker compose up -d
 O primeiro comando cria o banco `keycloak` e o usuário `keycloak` (com privilégios só nesse banco) usando `KEYCLOAK_DB_PASSWORD` do `.env`. O segundo reinicia o Keycloak e roda o `keycloak-config-cli`. Se `.env` mudou, rode `docker compose up -d` antes do `docker exec`, para o container do MySQL receber as variáveis.
 
 O mesmo vale para o usuário da aplicação (`finance`): `docker exec personal-finance-mysql /docker-entrypoint-initdb.d/01-finance-user.sh`. Esse script limita o usuário a `personal_finance` e `personal_finance_dev` e revoga o antigo `ALL PRIVILEGES ON *.*`; quem já tem o volume deve rodá-lo uma vez para que o `finance` deixe de enxergar o banco `keycloak`.
+
+## Entrar pelo backend (história 1.2)
+
+Com o ambiente de pé (`docker compose up -d`) e o `.env` completo, incluindo `KEYCLOAK_CLIENT_SECRET` e `APP_SECURITY_BOOTSTRAP_USERNAME` (o username do Keycloak do primeiro usuário, que o backend vincula no primeiro login; se estiver vazio ou ainda for `change-me-username`, o backend não sobe):
+
+```bash
+cd backend && ./mvnw spring-boot:run
+```
+
+Crie o usuário no console do Keycloak (`http://localhost:8180`, realm `finance`, perfil `titular`), abra `http://localhost:8383/oauth2/authorization/keycloak`, entre, e depois abra `http://localhost:8383/api/me`: devolve o seu usuário. O front que consome isso ainda não existe; depois do login o navegador volta para `http://localhost:3000`.
+
+Use sempre `localhost`, nunca `127.0.0.1`: a origem do CORS e o redirect do Keycloak são exatos.

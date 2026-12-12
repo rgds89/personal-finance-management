@@ -7,3 +7,8 @@ spring:
         password: ignored-by-testcontainers
     liquibase:
         enabled: true
+app:
+    security:
+        bootstrap-username: roger-test
+        keycloak:
+            client-secret: ignored-in-tests

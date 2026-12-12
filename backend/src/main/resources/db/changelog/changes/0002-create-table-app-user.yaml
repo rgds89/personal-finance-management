@@ -1,0 +1,144 @@
+# app_user e user_login (modelo, seção 3.1; AD-3 do spine de segurança). Dono: módulo security.
+# Acrescenta também as FKs de autoria de household_member (criada na 0001, antes de app_user).
+databaseChangeLog:
+  - changeSet:
+      id: 0002-create-table-app-user
+      author: personal-finance-management
+      changes:
+        - createTable:
+            tableName: app_user
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: username
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_app_user_username
+              - column:
+                  name: member_id
+                  type: BIGINT
+                  constraints:
+                    unique: true
+                    uniqueConstraintName: uk_app_user_member
+                    foreignKeyName: fk_app_user_member
+                    references: household_member(id)
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by_user_id
+                  type: BIGINT
+              - column:
+                  name: updated_by_user_id
+                  type: BIGINT
+        - createTable:
+            tableName: user_login
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: app_user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_user_login_app_user
+                    references: app_user(id)
+              - column:
+                  name: issuer
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: subject
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_login_at
+                  type: DATETIME(6)
+              - column:
+                  name: created_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by_user_id
+                  type: BIGINT
+              - column:
+                  name: updated_by_user_id
+                  type: BIGINT
+        - addUniqueConstraint:
+            tableName: user_login
+            columnNames: issuer, subject
+            constraintName: uk_user_login_issuer_subject
+        - addUniqueConstraint:
+            tableName: user_login
+            columnNames: app_user_id, issuer
+            constraintName: uk_user_login_user_issuer
+        # FKs de autoria (D23): todas apontam para app_user, opcionais.
+        - addForeignKeyConstraint:
+            baseTableName: app_user
+            baseColumnNames: created_by_user_id
+            constraintName: fk_app_user_created_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: app_user
+            baseColumnNames: updated_by_user_id
+            constraintName: fk_app_user_updated_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: user_login
+            baseColumnNames: created_by_user_id
+            constraintName: fk_user_login_created_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: user_login
+            baseColumnNames: updated_by_user_id
+            constraintName: fk_user_login_updated_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: household_member
+            baseColumnNames: created_by_user_id
+            constraintName: fk_household_member_created_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: household_member
+            baseColumnNames: updated_by_user_id
+            constraintName: fk_household_member_updated_by
+            referencedTableName: app_user
+            referencedColumnNames: id

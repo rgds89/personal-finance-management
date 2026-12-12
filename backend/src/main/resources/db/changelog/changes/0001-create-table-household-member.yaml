@@ -1,0 +1,54 @@
+# household_member (modelo, seção 3.1). Dono: módulo household.
+# As FKs de autoria apontam para app_user, que só existe na 0002: ela as acrescenta.
+databaseChangeLog:
+  - changeSet:
+      id: 0001-create-table-household-member
+      author: personal-finance-management
+      changes:
+        - createTable:
+            tableName: household_member
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(60)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_household_member_name
+              - column:
+                  name: type
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sort_order
+                  type: SMALLINT
+              - column:
+                  name: created_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by_user_id
+                  type: BIGINT
+              - column:
+                  name: updated_by_user_id
+                  type: BIGINT

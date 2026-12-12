@@ -1,0 +1,11 @@
+package br.com.personal.finance.management.security.identity;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+interface AppUserRepository extends JpaRepository<AppUser, Long> {
+
+	Optional<AppUser> findByUsername(String username);
+
+}
