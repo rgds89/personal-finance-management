@@ -25,6 +25,9 @@ spring:
                     time_zone: ${TZ:America/Sao_Paulo}
 app:
     backend-url: http://localhost:8383
+    jobs:
+        # Jobs na subida e uma vez por dia (AD-10); os testes desligam.
+        enabled: true
     security:
         # Origem e destino do navegador (Flutter). Tudo em localhost, nunca 127.0.0.1 (AD-10).
         frontend-url: http://localhost:3000

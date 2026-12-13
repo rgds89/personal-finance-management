@@ -47,7 +47,7 @@ public class UserLogin {
 	protected UserLogin() {
 	}
 
-	UserLogin(Long appUserId, String issuer, String subject, LocalDateTime lastLoginAt) {
+	public UserLogin(Long appUserId, String issuer, String subject, LocalDateTime lastLoginAt) {
 		this.appUserId = appUserId;
 		this.issuer = issuer;
 		this.subject = subject;
@@ -70,7 +70,7 @@ public class UserLogin {
 		return lastLoginAt;
 	}
 
-	void registerLogin(LocalDateTime at) {
+	public void registerLogin(LocalDateTime at) {
 		this.lastLoginAt = at;
 	}
 

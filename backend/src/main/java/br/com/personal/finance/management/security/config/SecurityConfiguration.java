@@ -31,8 +31,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import br.com.personal.finance.management.security.identity.IdentityLinkService;
-import br.com.personal.finance.management.security.identity.LinkingOidcUserService;
+import br.com.personal.finance.management.security.application.IdentityLinkService;
 
 /**
  * Filter chain do BFF (AD-1, AD-6, AD-10). Autorização por caminho, nesta ordem: o fluxo de login e o health
