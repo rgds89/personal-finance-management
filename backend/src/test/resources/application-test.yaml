@@ -8,6 +8,8 @@ spring:
     liquibase:
         enabled: true
 app:
+    jobs:
+        enabled: false
     security:
         bootstrap-username: roger-test
         keycloak:

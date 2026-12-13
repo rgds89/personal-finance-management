@@ -44,7 +44,7 @@ public class AppUser {
 	protected AppUser() {
 	}
 
-	AppUser(String username) {
+	public AppUser(String username) {
 		this.username = username;
 		this.active = true;
 	}

@@ -16,7 +16,7 @@ public class LoginRejectedException extends OAuth2AuthenticationException {
 
 	private final String username;
 
-	LoginRejectedException(String reason, String username) {
+	public LoginRejectedException(String reason, String username) {
 		super(new OAuth2Error(reason));
 		this.username = username;
 	}
