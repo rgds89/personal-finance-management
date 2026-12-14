@@ -68,8 +68,8 @@ class MeEndpointTest {
 			.andExpect(jsonPath("$.username").value("roger-test"))
 			.andExpect(jsonPath("$.memberId").doesNotExist())
 			.andExpect(jsonPath("$.memberName").doesNotExist())
-			.andExpect(jsonPath("$.permissions").doesNotExist())
-			.andExpect(jsonPath("$.csrfToken").doesNotExist());
+			.andExpect(jsonPath("$.permissions").isEmpty())
+			.andExpect(jsonPath("$.csrfToken").isNotEmpty());
 	}
 
 	@Test

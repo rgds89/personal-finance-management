@@ -3,19 +3,16 @@ package br.com.personal.finance.management.security.config;
 import java.util.List;
 
 import jakarta.servlet.DispatcherType;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
@@ -23,23 +20,26 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
-import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import br.com.personal.finance.management.security.application.IdentityLinkService;
+import br.com.personal.finance.management.security.identity.PermissionAuthoritiesMapper;
+import br.com.personal.finance.management.security.web.SecurityProblemHandler;
 
 /**
- * Filter chain do BFF (AD-1, AD-6, AD-10). Autorização por caminho, nesta ordem: o fluxo de login e o health
- * liberados; {@code /api/me} e o Swagger com sessão; o resto de {@code /api/**} com sessão; qualquer outro
- * caminho negado. A API nunca redireciona: sem sessão, {@code /api/**} responde 401.
+ * Filter chain do BFF (AD-1, AD-6, AD-8, AD-9, AD-10, AD-15). Autorização por caminho, nesta ordem: o fluxo de
+ * login e o health liberados; {@code /api/me} e o Swagger com sessão; o resto de {@code /api/**} com sessão e a
+ * permissão do método ({@code @PreAuthorize}); qualquer outro caminho negado. Só o fluxo de login redireciona:
+ * sem sessão, todo o resto responde 401. Cabeçalhos de segurança são os padrão do Spring Security (AD-13).
  */
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
+@EnableMethodSecurity
 @EnableConfigurationProperties(AppSecurityProperties.class)
 class SecurityConfiguration {
 
@@ -47,14 +47,23 @@ class SecurityConfiguration {
 
 	static final String LOGIN_FAILURE_REASON = "falha-login";
 
+	/** O nome que o Flutter envia (AD-9); o padrão do repositório de sessão é {@code X-CSRF-TOKEN}. */
+	static final String CSRF_HEADER = "X-XSRF-TOKEN";
+
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, AppSecurityProperties props,
 			ClientRegistrationRepository registrations, IdentityLinkService linkService) throws Exception {
 		LinkingOidcUserService oidcUserService = new LinkingOidcUserService(linkService,
 				ClientRegistrationConfiguration.issuer(props), props.bootstrapUsername());
 
+		SecurityProblemHandler problems = new SecurityProblemHandler();
+
 		http
 			.cors(cors -> cors.configurationSource(corsConfigurationSource(props)))
+			.csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository())
+				.csrfTokenRequestHandler(new HeaderCsrfTokenRequestHandler()))
+			// O /logout padrão do Spring redireciona; o logout do app é POST /api/logout (AD-12, história 5).
+			.logout(AbstractHttpConfigurer::disable)
 			.requestCache(cache -> cache.requestCache(new NullRequestCache()))
 			.authorizeHttpRequests(auth -> auth
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
@@ -62,12 +71,12 @@ class SecurityConfiguration {
 				.requestMatchers("/api/me", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").authenticated()
 				.requestMatchers("/api/**").authenticated()
 				.anyRequest().denyAll())
-			.exceptionHandling(ex -> ex.defaultAuthenticationEntryPointFor(unauthorizedEntryPoint(),
-					PathPatternRequestMatcher.withDefaults().matcher("/api/**")))
+			.exceptionHandling(ex -> ex.authenticationEntryPoint(problems).accessDeniedHandler(problems))
 			.oauth2Login(login -> login
 				.authorizationEndpoint(endpoint -> endpoint
 					.authorizationRequestResolver(authorizationRequestResolver(registrations)))
-				.userInfoEndpoint(userInfo -> userInfo.oidcUserService(oidcUserService))
+				.userInfoEndpoint(userInfo -> userInfo.oidcUserService(oidcUserService)
+					.userAuthoritiesMapper(new PermissionAuthoritiesMapper()))
 				.defaultSuccessUrl(props.frontendUrl(), true)
 				.failureHandler(loginFailureHandler(props)));
 		return http.build();
@@ -95,16 +104,10 @@ class SecurityConfiguration {
 		};
 	}
 
-	/** 401 {@code application/problem+json}, sem {@code Location} (AD-6). Os tipos completos do AD-15 são da história 4. */
-	static AuthenticationEntryPoint unauthorizedEntryPoint() {
-		return (HttpServletRequest request, HttpServletResponse response, AuthenticationException ex) -> {
-			response.setStatus(HttpStatus.UNAUTHORIZED.value());
-			response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-			response.setCharacterEncoding("UTF-8");
-			response.getWriter()
-				.write("{\"type\":\"urn:pfm:auth:nao-autenticado\",\"title\":\"Não autenticado\",\"status\":401,"
-						+ "\"detail\":\"Entre para continuar.\"}");
-		};
+	private static HttpSessionCsrfTokenRepository csrfTokenRepository() {
+		HttpSessionCsrfTokenRepository repository = new HttpSessionCsrfTokenRepository();
+		repository.setHeaderName(CSRF_HEADER);
+		return repository;
 	}
 
 	/** CORS só para a origem do Flutter, com credenciais; nunca {@code *} (AD-10). */
@@ -112,7 +115,7 @@ class SecurityConfiguration {
 		CorsConfiguration cors = new CorsConfiguration();
 		cors.setAllowedOrigins(List.of(props.frontendOrigin()));
 		cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
-		cors.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN"));
+		cors.setAllowedHeaders(List.of("Content-Type", CSRF_HEADER));
 		cors.setAllowCredentials(true);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/api/**", cors);

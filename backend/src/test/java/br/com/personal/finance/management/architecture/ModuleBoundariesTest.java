@@ -9,7 +9,7 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
-/** Fronteiras de módulo do código de produção (AD-1, AD-2, AD-3, AD-5). */
+/** Fronteiras de módulo do código de produção (AD-1, AD-2, AD-3, AD-5; AD-8 e AD-11 de segurança). */
 class ModuleBoundariesTest {
 
 	static final String ROOT = "br.com.personal.finance.management";
@@ -86,6 +86,16 @@ class ModuleBoundariesTest {
 	@Test
 	void transactionsAreOpenedOnlyByApplication() {
 		this.rules.transactionsOnlyInApplication().check(PRODUCTION);
+	}
+
+	@Test
+	void everyEndpointDeclaresItsPermission() {
+		this.rules.everyEndpointDeclaresItsPermission().check(PRODUCTION);
+	}
+
+	@Test
+	void springSecurityStaysInTheSecurityModule() {
+		this.rules.springSecurityOnlyInTheSecurityModule().check(PRODUCTION);
 	}
 
 }

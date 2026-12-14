@@ -179,7 +179,11 @@ class PermissionRealmSyncTest {
 			}
 		}
 		assertThat(mapper).as("mapper 'permissions' do client").isNotNull();
+		// A forma do claim que o PermissionAuthoritiesMapper lê: os client roles do finance-bff, em lista.
+		assertThat(mapper.path("protocolMapper").asString()).isEqualTo("oidc-usermodel-client-role-mapper");
 		JsonNode config = mapper.path("config");
+		assertThat(config.path("usermodel.clientRoleMapping.clientId").asString()).isEqualTo("finance-bff");
+		assertThat(config.path("multivalued").asString()).isEqualTo("true");
 		assertThat(config.path("claim.name").asString()).isEqualTo("permissions");
 		assertThat(config.path("id.token.claim").asString()).isEqualTo("true");
 		assertThat(config.path("access.token.claim").asString()).isEqualTo("false");

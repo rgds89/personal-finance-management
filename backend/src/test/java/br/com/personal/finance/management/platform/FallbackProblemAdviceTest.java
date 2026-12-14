@@ -67,13 +67,13 @@ class FallbackProblemAdviceTest {
 
 	@Test
 	void mvcErrorsKeepTheirStatusWithAGenericPortugueseText() throws Exception {
-		assertRefused(this.mvc.perform(post("/api/teste-erro").with(oidcLogin()).with(csrf()))
+		assertRefused(this.mvc.perform(post("/api/teste-erro").with(oidcLogin()).with(csrf().asHeader()))
 			.andExpect(status().isMethodNotAllowed()));
 		assertRefused(this.mvc
 			.perform(post("/api/teste-corpo").contentType(MediaType.APPLICATION_JSON)
 				.content("{ilegivel")
 				.with(oidcLogin())
-				.with(csrf()))
+				.with(csrf().asHeader()))
 			.andExpect(status().isBadRequest()));
 		assertRefused(this.mvc.perform(get("/api/rota-que-nao-existe").with(oidcLogin()))
 			.andExpect(status().isNotFound()));
@@ -113,7 +113,7 @@ class FallbackProblemAdviceTest {
 			.perform(post("/api/teste-corpo").contentType(MediaType.APPLICATION_JSON)
 				.content("{}")
 				.with(oidcLogin())
-				.with(csrf()))
+				.with(csrf().asHeader()))
 			.andExpect(status().isOk());
 	}
 

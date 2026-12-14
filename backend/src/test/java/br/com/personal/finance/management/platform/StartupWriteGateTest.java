@@ -81,7 +81,8 @@ class StartupWriteGateTest {
 	}
 
 	private static MockHttpServletResponse perform(ApplicationContext context, HttpMethod method) throws Exception {
-		return mvc(context).perform(MockMvcRequestBuilders.request(method, PATH).with(oidcLogin()).with(csrf()))
+		return mvc(context)
+			.perform(MockMvcRequestBuilders.request(method, PATH).with(oidcLogin()).with(csrf().asHeader()))
 			.andReturn()
 			.getResponse();
 	}
@@ -138,7 +139,7 @@ class StartupWriteGateTest {
 				}
 				this.read = perform(this.context, HttpMethod.GET);
 				this.anonymousWrite = mvc(this.context)
-					.perform(MockMvcRequestBuilders.post(PATH).with(csrf()))
+					.perform(MockMvcRequestBuilders.post(PATH).with(csrf().asHeader()))
 					.andReturn()
 					.getResponse();
 				this.writesExecutedDuringStartup = this.probe.writes.get();

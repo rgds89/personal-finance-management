@@ -1,5 +1,25 @@
 server:
     port: 8383
+    # O backend roda no host e só atende a própria máquina (AD-13).
+    address: 127.0.0.1
+    servlet:
+        session:
+            # Sessão em memória: 30 minutos sem requisição; persistent=false impede o devtools de gravá-la (AD-5).
+            timeout: 30m
+            persistent: false
+            # Sem Secure enquanto não houver TLS (AD-13).
+            cookie:
+                http-only: true
+                same-site: lax
+                path: /
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health
+    endpoint:
+        health:
+            show-details: never
 spring:
     application:
         name: personal-finance-management

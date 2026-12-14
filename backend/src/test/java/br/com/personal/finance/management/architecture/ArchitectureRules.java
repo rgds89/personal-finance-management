@@ -7,13 +7,24 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.core.ResolvableType;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.data.repository.Repository;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 
 import com.tngtech.archunit.core.domain.AccessTarget.CodeUnitAccessTarget;
 import com.tngtech.archunit.core.domain.Dependency;
@@ -21,16 +32,19 @@ import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.domain.properties.CanBeAnnotated;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 
+import br.com.personal.finance.management.security.api.Permission;
+
 /**
- * As fronteiras do spine de sistema como regras ArchUnit, parametrizadas pelo pacote raiz: as mesmas regras rodam
- * no código de produção e nos fixtures que as violam. Mudar a matriz de setas ou a tabela de donos é mudar o
- * spine (AD-1, AD-2).
+ * As fronteiras dos spines de sistema e de segurança como regras ArchUnit, parametrizadas pelo pacote raiz: as
+ * mesmas regras rodam no código de produção e nos fixtures que as violam. Mudar a matriz de setas ou a tabela de
+ * donos é mudar o spine (AD-1, AD-2).
  */
 final class ArchitectureRules {
 
@@ -61,6 +75,19 @@ final class ArchitectureRules {
 	private static final Set<String> TIME_TYPES = Set.of("java.time.LocalDate", "java.time.LocalDateTime",
 			"java.time.LocalTime", "java.time.Instant", "java.time.OffsetDateTime", "java.time.OffsetTime",
 			"java.time.ZonedDateTime", "java.time.Year", "java.time.YearMonth", "java.time.MonthDay");
+
+	/** AD-8 do spine de segurança: as únicas rotas liberadas a qualquer sessão. */
+	private static final Set<String> OPEN_TO_ANY_SESSION = Set.of("/api/me", "/api/logout");
+
+	/** AD-9: só estes verbos alteram estado, e só eles passam pelo CSRF. */
+	private static final Set<RequestMethod> CHANGES_STATE = Set.of(RequestMethod.POST, RequestMethod.PUT,
+			RequestMethod.PATCH, RequestMethod.DELETE);
+
+	private static final Pattern HAS_AUTHORITY = Pattern.compile("hasAuthority\\('([^']+)'\\)");
+
+	private static final Set<String> PERMISSIONS = Arrays.stream(Permission.values())
+		.map(Permission::value)
+		.collect(Collectors.toUnmodifiableSet());
 
 	private final String root;
 
@@ -338,6 +365,118 @@ final class ArchitectureRules {
 				}
 			}
 		});
+	}
+
+	/**
+	 * AD-8 do spine de segurança: toda rota declara a sua permissão. Vale para os métodos públicos e para os
+	 * mapeados de qualquer visibilidade, inclusive os herdados, porque o Spring MVC atende todos eles. A rota
+	 * declara o verbo HTTP; {@code :write} cobre o que altera estado, e só isso (AD-8, AD-9).
+	 */
+	ArchRule everyEndpointDeclaresItsPermission() {
+		return rule("declarar @PreAuthorize com uma permissão do enum em todo método de controller", (clazz, events) -> {
+			if (!isController(clazz)) {
+				return;
+			}
+			for (JavaMethod method : clazz.getAllMethods()) {
+				boolean mapped = method.isAnnotatedWith(RequestMapping.class)
+						|| method.isMetaAnnotatedWith(RequestMapping.class);
+				if (!method.getOwner().getPackageName().startsWith(this.root)
+						|| method.getModifiers().contains(JavaModifier.SYNTHETIC)
+						|| !mapped && !method.getModifiers().contains(JavaModifier.PUBLIC)) {
+					continue;
+				}
+				String name = clazz.getName() + "#" + method.getName();
+				if (Stream.of(JavaModifier.PRIVATE, JavaModifier.FINAL, JavaModifier.STATIC)
+					.anyMatch(method.getModifiers()::contains)) {
+					violation(events, clazz, name + " é private, final ou static: o @PreAuthorize não é aplicado");
+				}
+				else if (!method.isAnnotatedWith(PreAuthorize.class)) {
+					violation(events, clazz, name + " sem @PreAuthorize");
+				}
+				else {
+					String expression = method.getAnnotationOfType(PreAuthorize.class).value();
+					if (!isAllowed(expression, clazz, method)) {
+						violation(events, clazz, name + ": @PreAuthorize não permitido: " + expression);
+					}
+					else {
+						verbProblem(expression, clazz, method)
+							.ifPresent(problem -> violation(events, clazz, name + ": " + problem));
+					}
+				}
+			}
+		});
+	}
+
+	/** AD-11 do spine de segurança: o domínio conhece só {@code security.api}, nunca o Spring Security. */
+	ArchRule springSecurityOnlyInTheSecurityModule() {
+		return rule("usar Spring Security só em security; fora dele, só @PreAuthorize em controller", (clazz, events) -> {
+			if (topPackage(clazz).equals("security")) {
+				return;
+			}
+			for (Dependency dependency : clazz.getDirectDependenciesFromSelf()) {
+				JavaClass target = dependency.getTargetClass().getBaseComponentType();
+				boolean preAuthorizeOnController = target.getName().equals(PreAuthorize.class.getName())
+						&& isController(clazz);
+				if (target.getPackageName().startsWith("org.springframework.security") && !preAuthorizeOnController) {
+					violation(events, clazz, "Spring Security fora de security: " + dependency.getDescription());
+				}
+			}
+		});
+	}
+
+	private static boolean isController(JavaClass clazz) {
+		// Como o Spring MVC reconhece o handler: direto, composto ou herdado de superclasse ou interface.
+		return AnnotatedElementUtils.hasAnnotation(clazz.reflect(), Controller.class);
+	}
+
+	private static boolean isAllowed(String expression, JavaClass controller, JavaMethod method) {
+		Matcher authority = HAS_AUTHORITY.matcher(expression);
+		if (authority.matches()) {
+			return PERMISSIONS.contains(authority.group(1));
+		}
+		if (!expression.equals("isAuthenticated()")) {
+			return false;
+		}
+		RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(method.reflect(), RequestMapping.class);
+		if (mapping == null) {
+			return false;
+		}
+		RequestMapping prefix = AnnotatedElementUtils.findMergedAnnotation(controller.reflect(), RequestMapping.class);
+		return paths(prefix).stream()
+			.allMatch(start -> paths(mapping).stream().allMatch(end -> OPEN_TO_ANY_SESSION.contains(start + end)));
+	}
+
+	/** O que há de errado entre o verbo da rota e a permissão dela; vazio para método que não é rota. */
+	private static Optional<String> verbProblem(String expression, JavaClass controller, JavaMethod method) {
+		RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(method.reflect(), RequestMapping.class);
+		if (mapping == null) {
+			return Optional.empty();
+		}
+		RequestMapping prefix = AnnotatedElementUtils.findMergedAnnotation(controller.reflect(), RequestMapping.class);
+		// O Spring MVC soma os verbos da classe aos do método.
+		Set<RequestMethod> verbs = Stream.of(prefix, mapping)
+			.filter(Objects::nonNull)
+			.flatMap(declared -> Arrays.stream(declared.method()))
+			.collect(Collectors.toSet());
+		if (verbs.isEmpty()) {
+			return Optional.of("rota sem verbo HTTP: atende também GET, sem CSRF");
+		}
+		Matcher authority = HAS_AUTHORITY.matcher(expression);
+		if (!authority.matches()) {
+			return Optional.empty();
+		}
+		boolean write = authority.group(1).endsWith(":write");
+		if (!write && verbs.stream().anyMatch(CHANGES_STATE::contains)) {
+			return Optional.of("POST, PUT, PATCH e DELETE exigem uma permissão :write");
+		}
+		if (write && !CHANGES_STATE.containsAll(verbs)) {
+			return Optional.of("GET, HEAD, OPTIONS e TRACE não alteram estado: não podem exigir :write");
+		}
+		return Optional.empty();
+	}
+
+	private static List<String> paths(RequestMapping mapping) {
+		return mapping == null || mapping.path().length == 0 ? List.of("") : List.of(mapping.path());
 	}
 
 	private static boolean readsTheMachineClock(JavaAccess<?> access) {
