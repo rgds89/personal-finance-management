@@ -42,6 +42,10 @@ Com o ambiente de pé (`docker compose up -d`) e o `.env` completo, incluindo `K
 cd backend && ./mvnw spring-boot:run
 ```
 
-Crie o usuário no console do Keycloak (`http://localhost:8180`, realm `finance`, perfil `titular`), abra `http://localhost:8383/oauth2/authorization/keycloak`, entre, e depois abra `http://localhost:8383/api/me`: devolve o seu usuário. O front que consome isso ainda não existe; depois do login o navegador volta para `http://localhost:3000`.
+Crie o usuário no console do Keycloak (`http://localhost:8180`, realm `finance`, perfil `titular`), abra `http://localhost:8383/oauth2/authorization/keycloak`, entre, e depois abra `http://localhost:8383/api/me`: devolve o seu usuário, as suas `permissions` e o `csrfToken`, que vai no header `X-XSRF-TOKEN` de todo POST, PUT, PATCH e DELETE. O front que consome isso ainda não existe; depois do login o navegador volta para `http://localhost:3000`.
 
-Use sempre `localhost`, nunca `127.0.0.1`: a origem do CORS e o redirect do Keycloak são exatos.
+**Swagger exige sessão.** Entre primeiro pela URL acima e depois abra `http://localhost:8383/swagger-ui.html` no mesmo navegador; sem sessão a resposta é 401, sem redirecionar para o login.
+
+A sessão expira após 30 minutos sem uso e acaba quando o backend reinicia. Mudança de perfil no Keycloak só vale no próximo login. O backend só aceita conexões da própria máquina (escuta no endereço `127.0.0.1`).
+
+Nas URLs do navegador e do front, porém, use sempre `localhost`, nunca `127.0.0.1`: a origem do CORS e o redirect do Keycloak são exatos.

@@ -1,6 +1,7 @@
 package br.com.personal.finance.management.security.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -8,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -59,7 +62,7 @@ class LoginCallbackTest {
 	private static final String CALLBACK = "http://localhost:8383/login/oauth2/code/keycloak";
 
 	/** O que o "Keycloak" devolve no ID token da próxima troca de code. */
-	private static volatile Map<String, Object> idTokenClaims = Map.of();
+	static volatile Map<String, Object> idTokenClaims = Map.of();
 
 	@Autowired
 	MockMvc mvc;
@@ -125,15 +128,35 @@ class LoginCallbackTest {
 			.contains("Falha no fluxo de login: LoginRejectedException (usuario-nao-cadastrado)");
 	}
 
-	/** Abre a autorização (cria a requisição na sessão) e devolve o callback com um code qualquer. */
+	@Test
+	void thePermissionsClaimOfTheIdTokenReachesMe() throws Exception {
+		MvcResult callback = login("sub-1", "roger-test", new MockHttpSession(),
+				List.of("transaction:read", "account:read", "titular", "ledger:delete"));
+
+		mvc.perform(get("/api/me").session(sessionOf(callback)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.permissions", contains("account:read", "transaction:read")));
+	}
+
 	private MvcResult login(String subject, String username) throws Exception {
-		MvcResult authorization = mvc.perform(get("/oauth2/authorization/keycloak")).andExpect(status().isFound()).andReturn();
+		return login(subject, username, new MockHttpSession(), List.of());
+	}
+
+	/** Abre a autorização (cria a requisição na sessão) e devolve o callback com um code qualquer. */
+	private MvcResult login(String subject, String username, MockHttpSession session, List<String> permissions)
+			throws Exception {
+		MvcResult authorization = mvc.perform(get("/oauth2/authorization/keycloak").session(session))
+			.andExpect(status().isFound())
+			.andReturn();
 		var params = UriComponentsBuilder.fromUri(URI.create(authorization.getResponse().getHeader("Location")))
 			.build()
 			.getQueryParams();
 		Instant at = FixedClockConfiguration.NOW.atZone(FixedClockConfiguration.ZONE).toInstant();
-		idTokenClaims = Map.of("iss", ISSUER, "sub", subject, "aud", java.util.List.of("finance-bff"),
-				"preferred_username", username, "nonce", UriUtils.decode(params.getFirst("nonce"), StandardCharsets.UTF_8), "iat", at, "exp", at.plusSeconds(300));
+		Map<String, Object> claims = new HashMap<>(Map.of("iss", ISSUER, "sub", subject, "aud", List.of("finance-bff"),
+				"preferred_username", username, "nonce",
+				UriUtils.decode(params.getFirst("nonce"), StandardCharsets.UTF_8), "iat", at, "exp", at.plusSeconds(300)));
+		claims.put("permissions", permissions);
+		idTokenClaims = claims;
 		return mvc.perform(get(CALLBACK).param("code", "um-code").param("state", UriUtils.decode(params.getFirst("state"), StandardCharsets.UTF_8))
 			.session(sessionOf(authorization))).andReturn();
 	}

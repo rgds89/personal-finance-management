@@ -54,7 +54,15 @@ class ArchitectureRulesViolationTest {
 						"GregorianInstance", "TimeNow", "OffsetDateTimeNow", "OffsetTimeNow", "ZonedDateTimeNow", "YearNow",
 						"YearMonthNow", "MonthDayNow"),
 				violation("cron", ArchitectureRules::scheduledCronDeclaresTheZone, "CronWithoutZone", "RepeatedCron",
-						"CronInAnotherZone"));
+						"CronInAnotherZone"),
+				violation("permission", ArchitectureRules::everyEndpointDeclaresItsPermission, "Unannotated",
+						"PackagePrivateEndpoint", "PrivateEndpoint", "FinalEndpoint", "PublicHelper",
+						"UnknownPermission", "PermitAll", "RoleCheck", "AuthenticatedElsewhere", "PlainMvcController",
+						"InheritedEndpoint", "StereotypeFromSuperclass", "StereotypeFromInterface", "ReadOnPost",
+						"WriteOnGet", "NoVerb"),
+				violation("springsecurity", ArchitectureRules::springSecurityOnlyInTheSecurityModule,
+						"SecurityContextInDomain", "PreAuthorizeInService", "SecurityInPlatform",
+						"PrincipalInController"));
 	}
 
 	@ParameterizedTest(name = "{0}")
