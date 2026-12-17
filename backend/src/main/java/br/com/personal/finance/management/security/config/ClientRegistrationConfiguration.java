@@ -36,6 +36,11 @@ class ClientRegistrationConfiguration {
 		return props.keycloak().publicUrl() + "/realms/" + REALM;
 	}
 
+	/** O endpoint de logout do realm, pela URL interna: o backend chama, o navegador nunca (AD-12). */
+	static String logoutUri(AppSecurityProperties props) {
+		return props.keycloak().internalUrl() + OIDC + "/logout";
+	}
+
 	static ClientRegistration registration(AppSecurityProperties props, String backendUrl) {
 		AppSecurityProperties.Keycloak kc = props.keycloak();
 		return ClientRegistration.withRegistrationId(REGISTRATION_ID)

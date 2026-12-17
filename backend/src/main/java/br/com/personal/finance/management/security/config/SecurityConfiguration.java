@@ -14,6 +14,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -28,6 +30,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import br.com.personal.finance.management.security.application.IdentityLinkService;
+import br.com.personal.finance.management.security.identity.LoginRejectedException;
 import br.com.personal.finance.management.security.identity.PermissionAuthoritiesMapper;
 import br.com.personal.finance.management.security.web.SecurityProblemHandler;
 
@@ -45,14 +48,19 @@ class SecurityConfiguration {
 
 	private static final Logger log = LoggerFactory.getLogger(SecurityConfiguration.class);
 
-	static final String LOGIN_FAILURE_REASON = "falha-login";
-
 	/** O nome que o Flutter envia (AD-9); o padrão do repositório de sessão é {@code X-CSRF-TOKEN}. */
 	static final String CSRF_HEADER = "X-XSRF-TOKEN";
 
+	/** O client autorizado, com o refresh token do logout, fica só na sessão HTTP (AD-1), nunca em memória por usuário. */
+	@Bean
+	OAuth2AuthorizedClientRepository authorizedClientRepository() {
+		return new HttpSessionOAuth2AuthorizedClientRepository();
+	}
+
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, AppSecurityProperties props,
-			ClientRegistrationRepository registrations, IdentityLinkService linkService) throws Exception {
+			ClientRegistrationRepository registrations, IdentityLinkService linkService,
+			OAuth2AuthorizedClientRepository authorizedClients) throws Exception {
 		LinkingOidcUserService oidcUserService = new LinkingOidcUserService(linkService,
 				ClientRegistrationConfiguration.issuer(props), props.bootstrapUsername());
 
@@ -62,7 +70,7 @@ class SecurityConfiguration {
 			.cors(cors -> cors.configurationSource(corsConfigurationSource(props)))
 			.csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository())
 				.csrfTokenRequestHandler(new HeaderCsrfTokenRequestHandler()))
-			// O /logout padrão do Spring redireciona; o logout do app é POST /api/logout (AD-12, história 5).
+			// O /logout padrão do Spring redireciona; o logout do app é POST /api/logout (AD-12).
 			.logout(AbstractHttpConfigurer::disable)
 			.requestCache(cache -> cache.requestCache(new NullRequestCache()))
 			.authorizeHttpRequests(auth -> auth
@@ -73,6 +81,7 @@ class SecurityConfiguration {
 				.anyRequest().denyAll())
 			.exceptionHandling(ex -> ex.authenticationEntryPoint(problems).accessDeniedHandler(problems))
 			.oauth2Login(login -> login
+				.authorizedClientRepository(authorizedClients)
 				.authorizationEndpoint(endpoint -> endpoint
 					.authorizationRequestResolver(authorizationRequestResolver(registrations)))
 				.userInfoEndpoint(userInfo -> userInfo.oidcUserService(oidcUserService)
@@ -91,13 +100,18 @@ class SecurityConfiguration {
 		return resolver;
 	}
 
-	/** Um único handler para qualquer falha do fluxo: volta ao front com o motivo. Os motivos finos são da história 5. */
+	/**
+	 * Um único handler para qualquer falha do fluxo (AD-4): volta ao front com o motivo. Só a falha de vínculo traz
+	 * um motivo próprio; qualquer outra (iss errado, token inválido, erro do Keycloak) é {@code falha-login}.
+	 */
 	static AuthenticationFailureHandler loginFailureHandler(AppSecurityProperties props) {
 		return (request, response, exception) -> {
 			String code = exception instanceof OAuth2AuthenticationException oauth ? oauth.getError().getErrorCode() : "-";
 			log.warn("Falha no fluxo de login: {} ({})", exception.getClass().getSimpleName(), code);
+			String reason = exception instanceof LoginRejectedException rejected ? rejected.reason()
+					: LoginRejectedException.LOGIN_FAILED;
 			String target = UriComponentsBuilder.fromUriString(props.frontendUrl())
-				.queryParam("login-erro", LOGIN_FAILURE_REASON)
+				.queryParam("login-erro", reason)
 				.build()
 				.toUriString();
 			response.sendRedirect(target);

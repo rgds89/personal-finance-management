@@ -84,6 +84,18 @@ class ServerHardeningTest {
 		}
 	}
 
+	private HttpResponse<String> postWithToken(String path, String cookie, String csrf)
+			throws IOException, InterruptedException {
+		URI uri = URI.create("http://127.0.0.1:" + this.context.getWebServer().getPort() + path);
+		try (HttpClient client = HttpClient.newHttpClient()) {
+			return client.send(HttpRequest.newBuilder(uri)
+				.header("Cookie", cookie)
+				.header("X-XSRF-TOKEN", csrf)
+				.POST(HttpRequest.BodyPublishers.noBody())
+				.build(), HttpResponse.BodyHandlers.ofString());
+		}
+	}
+
 	private static String sessionCookie(HttpResponse<String> response) {
 		return response.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
 	}
@@ -123,6 +135,25 @@ class ServerHardeningTest {
 
 		assertThat(get("/api/me", first).statusCode()).isEqualTo(401);
 		assertThat(csrfToken(second)).isNotEqualTo(firstToken);
+	}
+
+	/** Só o Tomcat mostra o que o navegador recebe: um único Set-Cookie que expira a sessão, e a sessão antiga morta. */
+	@Test
+	void logoutAnswers204WithOneExpiredSessionCookieAndTheOldSessionIsDead() throws Exception {
+		String cookie = login(null);
+
+		HttpResponse<String> logout = postWithToken("/api/logout", cookie, csrfToken(cookie));
+
+		assertThat(logout.statusCode()).isEqualTo(204);
+		assertThat(logout.body()).isEmpty();
+		assertThat(logout.headers().firstValue("Location")).isEmpty();
+		assertThat(logout.headers().allValues("Set-Cookie")).singleElement().satisfies(setCookie -> assertThat(setCookie)
+			.startsWith("JSESSIONID=;")
+			.contains("Max-Age=0")
+			.contains("Path=/")
+			.contains("HttpOnly")
+			.contains("SameSite=Lax"));
+		assertThat(get("/api/me", cookie).statusCode()).isEqualTo(401);
 	}
 
 	@Test

@@ -14,6 +14,9 @@ public class LoginRejectedException extends OAuth2AuthenticationException {
 
 	public static final String USER_INACTIVE = "usuario-inativo";
 
+	/** Qualquer outra falha de vínculo, como um username já ligado a outro {@code sub} (AD-4, passo 4). */
+	public static final String LOGIN_FAILED = "falha-login";
+
 	private final String username;
 
 	public LoginRejectedException(String reason, String username) {

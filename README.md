@@ -49,3 +49,19 @@ Crie o usuário no console do Keycloak (`http://localhost:8180`, realm `finance`
 A sessão expira após 30 minutos sem uso e acaba quando o backend reinicia. Mudança de perfil no Keycloak só vale no próximo login. O backend só aceita conexões da própria máquina (escuta no endereço `127.0.0.1`).
 
 Nas URLs do navegador e do front, porém, use sempre `localhost`, nunca `127.0.0.1`: a origem do CORS e o redirect do Keycloak são exatos.
+
+## Quem entra e como sair (história 1.5)
+
+Só entra quem tem cadastro no app. O primeiro login liga o usuário do Keycloak ao app de três formas, nesta ordem: já ligado (pelo `iss` e `sub`); o `APP_SECURITY_BOOTSTRAP_USERNAME`, só com a tabela `app_user` vazia; ou um `app_user` ativo pré-cadastrado com o mesmo username (em minúsculas) e sem login ligado ao mesmo issuer. Toda falha volta para `http://localhost:3000` sem sessão, com `?login-erro=` e um motivo:
+
+| Motivo | Quando |
+| --- | --- |
+| `usuario-nao-cadastrado` | o username não tem `app_user` |
+| `usuario-inativo` | o `app_user` está inativo |
+| `falha-login` | qualquer outra falha: `iss` diferente, token inválido, erro do Keycloak, username já ligado a outra conta |
+
+Se o realm do Keycloak for recriado (o `sub` muda, o issuer fica igual), o login do usuário existente é recusado com `falha-login`. Para entrar de novo, apague só a linha de `user_login` desse usuário e entre outra vez; o `app_user` fica, porque `created_by_user_id` e `updated_by_user_id` apontam para ele. Se o `public-url` mudar (o issuer muda), o usuário ainda não tem login nesse issuer e o primeiro login cria um novo `user_login` sozinho, sem recusa.
+
+Toda gravação de domínio registra o autor (`created_by_user_id`, `updated_by_user_id`) com o id do usuário da sessão. Job e tarefas de subida, sem usuário, gravam nulo na inserção; numa atualização o `updated_by_user_id` não muda.
+
+`POST /api/logout`, com o header `X-XSRF-TOKEN`, encerra a sessão no Keycloak (com o `refresh_token` da sessão), invalida a sessão do app, apaga o cookie e responde 204, sem redirecionar. Se o Keycloak estiver fora do ar, o logout local acontece mesmo assim e o backend registra um aviso.
