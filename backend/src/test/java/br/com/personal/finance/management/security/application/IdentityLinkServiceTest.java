@@ -26,7 +26,7 @@ import br.com.personal.finance.management.security.identity.LoginRejectedExcepti
 import br.com.personal.finance.management.security.identity.UserLogin;
 import br.com.personal.finance.management.security.identity.UserLoginRepository;
 
-/** Vínculo de bootstrap (AD-4, passos 1 e 2) no MySQL real, com o Clock fixo. */
+/** Vínculo do login (AD-4, passos 1 a 4) no MySQL real, com o Clock fixo. */
 @SpringBootTest
 @ActiveProfiles("test")
 @Import({ TestcontainersConfiguration.class, FixedClockConfiguration.class })
@@ -116,10 +116,72 @@ class IdentityLinkServiceTest {
 		service.link(ISSUER, "sub-1", BOOTSTRAP, BOOTSTRAP);
 		logins.flush();
 
+		// O app_user do bootstrap já está ligado a um sub: outra conta com o mesmo username não o assume.
 		assertThatThrownBy(() -> service.link(ISSUER, "sub-other", BOOTSTRAP, BOOTSTRAP))
 			.isInstanceOfSatisfying(LoginRejectedException.class,
-					e -> assertThat(e.reason()).isEqualTo(LoginRejectedException.USER_NOT_REGISTERED));
+					e -> assertThat(e.reason()).isEqualTo(LoginRejectedException.LOGIN_FAILED));
 		assertThat(logins.count()).isEqualTo(1);
+	}
+
+	@Test
+	void preRegisteredActiveAppUserIsLinkedOnTheFirstLoginAndNextLoginsFindTheLogin() {
+		long id = preRegister("thaisa-test", true);
+
+		LinkedUser linked = service.link(ISSUER, "sub-t", "Thaisa-Test", BOOTSTRAP);
+
+		assertThat(linked.appUserId()).isEqualTo(id);
+		assertThat(linked.username()).isEqualTo("thaisa-test");
+		UserLogin login = logins.findByIssuerAndSubject(ISSUER, "sub-t").orElseThrow();
+		assertThat(login.getAppUserId()).isEqualTo(id);
+		assertThat(login.getLastLoginAt()).isEqualTo(FixedClockConfiguration.NOW);
+		assertThat(users.count()).isEqualTo(1);
+		logins.flush();
+		assertThat(service.link(ISSUER, "sub-t", "thaisa-test", BOOTSTRAP).appUserId()).isEqualTo(id);
+		assertThat(logins.count()).isEqualTo(1);
+	}
+
+	@Test
+	void preRegisteredUserIsLinkedEvenWhenAnotherUserAlreadyLoggedIn() {
+		service.link(ISSUER, "sub-1", BOOTSTRAP, BOOTSTRAP);
+		long id = preRegister("thaisa-test", true);
+
+		assertThat(service.link(ISSUER, "sub-t", "thaisa-test", BOOTSTRAP).appUserId()).isEqualTo(id);
+		assertThat(logins.count()).isEqualTo(2);
+	}
+
+	@Test
+	void preRegisteredButInactiveAppUserIsRejectedAsInactiveAndNothingIsLinked() {
+		preRegister("thaisa-test", false);
+
+		assertThatThrownBy(() -> service.link(ISSUER, "sub-t", "thaisa-test", BOOTSTRAP))
+			.isInstanceOfSatisfying(LoginRejectedException.class,
+					e -> assertThat(e.reason()).isEqualTo(LoginRejectedException.USER_INACTIVE));
+		assertThat(logins.count()).isZero();
+	}
+
+	@Test
+	void usernameWithoutAppUserIsNotRegisteredEvenWhenOthersExist() {
+		preRegister("thaisa-test", true);
+
+		assertThatThrownBy(() -> service.link(ISSUER, "sub-x", "outra-pessoa", BOOTSTRAP))
+			.isInstanceOfSatisfying(LoginRejectedException.class,
+					e -> assertThat(e.reason()).isEqualTo(LoginRejectedException.USER_NOT_REGISTERED));
+		assertThat(logins.count()).isZero();
+	}
+
+	@Test
+	void anAppUserLinkedInAnotherIssuerIsStillLinkedByUsernameInTheConfiguredOne() {
+		long id = preRegister("thaisa-test", true);
+		jdbc.update("INSERT INTO user_login (app_user_id, issuer, subject, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+				id, "http://outro/realms/finance", "sub-old", FixedClockConfiguration.NOW, FixedClockConfiguration.NOW);
+
+		assertThat(service.link(ISSUER, "sub-t", "thaisa-test", BOOTSTRAP).appUserId()).isEqualTo(id);
+	}
+
+	private long preRegister(String username, boolean active) {
+		jdbc.update("INSERT INTO app_user (username, active, created_at, updated_at) VALUES (?, ?, ?, ?)", username,
+				active, FixedClockConfiguration.NOW, FixedClockConfiguration.NOW);
+		return jdbc.queryForObject("SELECT id FROM app_user WHERE username = ?", Long.class, username);
 	}
 
 	@Test

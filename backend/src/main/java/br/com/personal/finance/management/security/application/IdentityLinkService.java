@@ -18,12 +18,15 @@ import br.com.personal.finance.management.security.identity.UserLogin;
 import br.com.personal.finance.management.security.identity.UserLoginRepository;
 
 /**
- * Vínculo no login (AD-4). Nesta história, só os passos 1 e 2:
+ * Vínculo no login (AD-4):
  * <ol>
  * <li>{@code user_login} por (issuer, sub) encontrado: o {@code app_user} precisa estar ativo;</li>
- * <li>não encontrado, {@code app_user} vazio e username = bootstrap: cria {@code app_user} e {@code user_login}.</li>
+ * <li>não encontrado, {@code app_user} vazio e username = bootstrap: cria {@code app_user} e {@code user_login};</li>
+ * <li>não encontrado e {@code app_user} ativo com o username e sem {@code user_login} do issuer: cria o
+ * {@code user_login} (o pré-cadastro);</li>
+ * <li>qualquer outro caso falha.</li>
  * </ol>
- * Qualquer outro caso falha (os passos 3 e 4 são da história 5). O {@code issuer} é sempre o configurado.
+ * O {@code issuer} é sempre o configurado.
  */
 @Service
 public class IdentityLinkService {
@@ -64,7 +67,21 @@ public class IdentityLinkService {
 			return linked(user);
 		}
 
-		throw reject(LoginRejectedException.USER_NOT_REGISTERED, username);
+		Optional<AppUser> preRegistered = username.isEmpty() ? Optional.empty() : users.findByUsername(username);
+		if (preRegistered.isEmpty()) {
+			throw reject(LoginRejectedException.USER_NOT_REGISTERED, username);
+		}
+		AppUser user = preRegistered.get();
+		if (!user.isActive()) {
+			throw reject(LoginRejectedException.USER_INACTIVE, username);
+		}
+		if (logins.existsByAppUserIdAndIssuer(user.getId(), issuer)) {
+			// Outra conta do Keycloak com o mesmo username não assume um app_user já vinculado.
+			throw reject(LoginRejectedException.LOGIN_FAILED, username);
+		}
+		logins.save(new UserLogin(user.getId(), issuer, subject, now));
+		log.info("Primeiro login: usuário pré-cadastrado '{}' vinculado ao app", username);
+		return linked(user);
 	}
 
 	private static LinkedUser linked(AppUser user) {

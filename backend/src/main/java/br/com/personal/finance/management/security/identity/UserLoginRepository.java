@@ -8,4 +8,6 @@ public interface UserLoginRepository extends JpaRepository<UserLogin, Long> {
 
 	Optional<UserLogin> findByIssuerAndSubject(String issuer, String subject);
 
+	boolean existsByAppUserIdAndIssuer(Long appUserId, String issuer);
+
 }
