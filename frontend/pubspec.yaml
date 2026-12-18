@@ -11,9 +11,32 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_riverpod: 3.5.0
+  flutter_web_plugins:
+    sdk: flutter
+  go_router: 18.1.5
+  http: 1.6.0
   intl: 0.20.3
+  material_ui: 1.12.0
+  web: 1.1.1
 
 dev_dependencies:
   flutter_lints: 6.0.0
   flutter_test:
     sdk: flutter
+
+flutter:
+  # A fonte dos ícones Material, usada pelo `Icons` do material_ui.
+  uses-material-design: true
+  fonts:
+    # Roboto Flex, registrada como "Roboto": sem uma família com esse nome, o
+    # engine web a baixa da internet antes de desenhar o primeiro quadro (AD-14).
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/RobotoFlex.ttf
+    # Só ✓ ○ ▾, que a Roboto Flex não tem.
+    - family: Noto Sans Symbols 2
+      fonts:
+        - asset: assets/fonts/NotoSansSymbols2-subset.ttf
+  assets:
+    - assets/fonts/RobotoFlex-OFL.txt
+    - assets/fonts/NotoSansSymbols2-OFL.txt

@@ -13,7 +13,7 @@ Gere cada segredo com `openssl rand -hex 24`. O `.env` não vai para o git.
 
 **Testes do backend exigem Docker.** `./mvnw test` sobe um `mysql:8.4` via Testcontainers (inclusive `@SpringBootTest` e os testes dos scripts de init). Sem daemon Docker os testes falham de propósito, em vez de serem pulados, porque cobrem a linha de base de segurança (AD-16).
 
-O compose sobe o MySQL, o Keycloak (porta 8180, só no localhost) e, por último, o `keycloak-config-cli`, que aplica o realm de `docker/keycloak/realm-finance.json` e termina.
+O compose sobe o MySQL, o Keycloak (porta 8180, só no localhost) e, por último, o `keycloak-config-cli`, que aplica o realm de `docker/keycloak/realm-finance.json` e termina. Sobe também o nginx do front (porta 3000, só no localhost), que responde 404 até o primeiro build (ver *Front*).
 
 ## Volume do MySQL já existente (atualizando de uma versão anterior)
 
@@ -42,7 +42,7 @@ Com o ambiente de pé (`docker compose up -d`) e o `.env` completo, incluindo `K
 cd backend && ./mvnw spring-boot:run
 ```
 
-Crie o usuário no console do Keycloak (`http://localhost:8180`, realm `finance`, perfil `titular`), abra `http://localhost:8383/oauth2/authorization/keycloak`, entre, e depois abra `http://localhost:8383/api/me`: devolve o seu usuário, as suas `permissions` e o `csrfToken`, que vai no header `X-XSRF-TOKEN` de todo POST, PUT, PATCH e DELETE. O front que consome isso ainda não existe; depois do login o navegador volta para `http://localhost:3000`.
+Crie o usuário no console do Keycloak (`http://localhost:8180`, realm `finance`, perfil `titular`), abra `http://localhost:8383/oauth2/authorization/keycloak`, entre, e depois abra `http://localhost:8383/api/me`: devolve o seu usuário, as suas `permissions` e o `csrfToken`, que vai no header `X-XSRF-TOKEN` de todo POST, PUT, PATCH e DELETE. Depois do login o navegador volta para `http://localhost:3000`, o front.
 
 **Swagger exige sessão.** Entre primeiro pela URL acima e depois abra `http://localhost:8383/swagger-ui.html` no mesmo navegador; sem sessão a resposta é 401, sem redirecionar para o login.
 
@@ -65,3 +65,46 @@ Se o realm do Keycloak for recriado (o `sub` muda, o issuer fica igual), o login
 Toda gravação de domínio registra o autor (`created_by_user_id`, `updated_by_user_id`) com o id do usuário da sessão. Job e tarefas de subida, sem usuário, gravam nulo na inserção; numa atualização o `updated_by_user_id` não muda.
 
 `POST /api/logout`, com o header `X-XSRF-TOKEN`, encerra a sessão no Keycloak (com o `refresh_token` da sessão), invalida a sessão do app, apaga o cookie e responde 204, sem redirecionar. Se o Keycloak estiver fora do ar, o logout local acontece mesmo assim e o backend registra um aviso.
+
+## Front (história 1.7)
+
+Flutter 3.50.3. O nginx do compose serve `frontend/build/web` em `http://localhost:3000`:
+
+```bash
+docker compose up -d
+cd frontend
+flutter build web --no-web-resources-cdn
+../scripts/verificar-build-web.sh
+```
+
+Com o backend de pé, abra `http://localhost:3000` (sempre `localhost`): sem sessão, o app leva ao login do Keycloak e volta com o menu e o seu nome. Um novo build aparece ao recarregar a página, sem reiniciar o nginx. Outra URL de backend entra no build com `--dart-define=API_BASE_URL=...` (padrão `http://localhost:8383`, igual a `app.backend-url`); nesse caso a verificação abaixo reprova a URL nova até ela entrar na lista de permitidos.
+
+**`--no-web-resources-cdn` é obrigatório**: sem ele o CanvasKit vem da internet. As fontes também são do próprio app.
+
+**Desenvolvimento.** O `flutter run` usa a mesma porta 3000 (a única origem que o backend aceita), então pare o nginx antes:
+
+```bash
+docker compose stop frontend
+cd frontend
+flutter run -d web-server --web-hostname localhost --web-port 3000 --no-web-resources-cdn
+```
+
+Para voltar ao nginx: `docker compose start frontend`.
+
+**Verificação do build.** `scripts/verificar-build-web.sh` reprova toda ocorrência de `http://`, `https://`, `ws://`, `wss://`, `gstatic` ou `googleapis` em `build/web` que não esteja em `scripts/build-web-permitidos.txt`, e confere que o CanvasKit e as fontes são locais. Depois de trocar a versão do Flutter ou de um pacote, `scripts/verificar-build-web.sh --listar` mostra as ocorrências atuais; confira cada linha nova antes de copiá-la para a lista. Ele não cobre URL relativa ao protocolo (`//host`) nem URL montada por partes no Dart (`Uri.https('host', ...)` ou `Uri(scheme: ..., host: ...)`, que deixam só o host no build): a prova final é abrir o app com a rede desligada e não ver requisição fora de `localhost`.
+
+**Testes.** `flutter test` roda na VM e pula o que só existe no Chrome: o cliente HTTP do navegador (o cookie de sessão indo ao backend) e a navegação de página. O script roda `flutter analyze` e as duas suítes:
+
+```bash
+scripts/testar-front.sh
+```
+
+### Conferência manual no navegador
+
+A inicialização do app e o login de ponta a ponta não têm teste automatizado (o teste no navegador está adiado, AD-11). Confira ao mexer em `frontend/lib/main.dart`, nas rotas, no login ou no nginx, com o build servido pelo nginx e o backend de pé, sempre em `http://localhost:3000`, com as ferramentas do desenvolvedor abertas na aba *Network*:
+
+1. **Login.** Numa janela anônima, abra o app: ele leva ao Keycloak e volta com o menu e o seu nome. Confira nos temas claro e escuro do sistema, sem requisição fora de `localhost`. A aba mostra o ícone do app e o título `Início · Controle Financeiro`.
+2. **Link direto.** Com a sessão aberta, abra `http://localhost:3000/cadastros` e recarregue (F5): a tela é Cadastros, e não o Início.
+3. **Volta com erro.** Abra `http://localhost:3000/?login-erro=x`: aparece "Não foi possível entrar. Tente de novo." e nenhuma chamada a `/api/me`.
+4. **Leitor de tela.** No console, `document.querySelectorAll('flt-semantics').length` é maior que zero.
+5. **Backend parado.** Pare o backend e recarregue: aparece a mesma mensagem. "Entrar" leva à página de erro do navegador, e o Voltar retorna ao app.
