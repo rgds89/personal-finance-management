@@ -4,6 +4,10 @@ services:
     image: mysql:8.4
     container_name: personal-finance-mysql
     restart: unless-stopped
+    # No Docker Desktop o entrypoint não consegue trocar o dono do atalho mysql.sock que o próprio MySQL
+    # cria na pasta de dados, e todo reinício falhava. Rodando como o seu usuário ele não tenta.
+    # Se o seu `id -u` não for 1000, ajuste aqui.
+    user: "1000:1000"
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-personal_finance}
@@ -83,3 +87,17 @@ services:
       REALM_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?defina KEYCLOAK_CLIENT_SECRET no .env}
     volumes:
       - ./docker/keycloak/realm-finance.json:/config/realm-finance.json:ro
+
+  frontend:
+    # Serve o `flutter build web` (AD-15). Não depende dos outros: são só arquivos.
+    image: nginx:1.30
+    container_name: personal-finance-frontend
+    restart: unless-stopped
+    ports:
+      # A origem do CORS e o redirect do login são exatos: http://localhost:3000.
+      - "127.0.0.1:3000:80"
+    volumes:
+      # Monta ./frontend, e não build/web: montar uma pasta que ainda não existe faz o Docker criá-la como
+      # root e o `flutter build web` falha depois. O nginx só serve build/web.
+      - ./frontend:/usr/share/frontend:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
