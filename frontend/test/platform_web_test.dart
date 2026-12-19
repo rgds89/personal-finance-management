@@ -37,4 +37,23 @@ void main() {
     expect(web.window.location.hash, '#replace');
     expect(web.window.history.length, before + 1);
   });
+
+  test('a rota sobrevive no sessionStorage até ser apagada', () {
+    saveRoute('/cadastros');
+    expect(readSavedRoute(), '/cadastros');
+    expect(web.window.sessionStorage.getItem('pfm.rota'), '/cadastros');
+
+    saveRoute(null);
+    expect(readSavedRoute(), isNull);
+  });
+
+  // Sem isto a sessão expirada voltaria sempre ao Início.
+  test('o cliente do app usa a rota e o sessionStorage do navegador', () {
+    final api = ApiClient.platform();
+    expect(api.currentRoute, currentPath);
+
+    saveRoute('/cadastros');
+    expect(api.takeSavedRoute(), '/cadastros');
+    expect(readSavedRoute(), isNull);
+  });
 }

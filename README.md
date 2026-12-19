@@ -66,18 +66,18 @@ Toda gravação de domínio registra o autor (`created_by_user_id`, `updated_by_
 
 `POST /api/logout`, com o header `X-XSRF-TOKEN`, encerra a sessão no Keycloak (com o `refresh_token` da sessão), invalida a sessão do app, apaga o cookie e responde 204, sem redirecionar. Se o Keycloak estiver fora do ar, o logout local acontece mesmo assim e o backend registra um aviso.
 
-## Front (história 1.7)
+## Front
 
 Flutter 3.50.3. O nginx do compose serve `frontend/build/web` em `http://localhost:3000`:
 
 ```bash
 docker compose up -d
-cd frontend
-flutter build web --no-web-resources-cdn
-../scripts/verificar-build-web.sh
+scripts/build-web.sh
 ```
 
-Com o backend de pé, abra `http://localhost:3000` (sempre `localhost`): sem sessão, o app leva ao login do Keycloak e volta com o menu e o seu nome. Um novo build aparece ao recarregar a página, sem reiniciar o nginx. Outra URL de backend entra no build com `--dart-define=API_BASE_URL=...` (padrão `http://localhost:8383`, igual a `app.backend-url`); nesse caso a verificação abaixo reprova a URL nova até ela entrar na lista de permitidos.
+O script roda `flutter build web --no-web-resources-cdn` com o `OWNER_DISPLAY_NAME` do `.env` e depois `scripts/verificar-build-web.sh`. Esse nome é o citado na tela de login (`Peça ao <nome> para liberar.`); vazio, o texto diz "titular". Só essa variável sai do `.env`.
+
+Com o backend de pé, abra `http://localhost:3000` (sempre `localhost`): sem sessão, o app leva ao login do Keycloak e volta com o menu e o seu nome. Um novo build aparece ao recarregar a página, sem reiniciar o nginx. Outra URL de backend entra no build com `scripts/build-web.sh --dart-define=API_BASE_URL=...` (padrão `http://localhost:8383`, igual a `app.backend-url`); nesse caso a verificação abaixo reprova a URL nova até ela entrar na lista de permitidos.
 
 **`--no-web-resources-cdn` é obrigatório**: sem ele o CanvasKit vem da internet. As fontes também são do próprio app.
 
@@ -93,6 +93,8 @@ Para voltar ao nginx: `docker compose start frontend`.
 
 **Verificação do build.** `scripts/verificar-build-web.sh` reprova toda ocorrência de `http://`, `https://`, `ws://`, `wss://`, `gstatic` ou `googleapis` em `build/web` que não esteja em `scripts/build-web-permitidos.txt`, e confere que o CanvasKit e as fontes são locais. Depois de trocar a versão do Flutter ou de um pacote, `scripts/verificar-build-web.sh --listar` mostra as ocorrências atuais; confira cada linha nova antes de copiá-la para a lista. Ele não cobre URL relativa ao protocolo (`//host`) nem URL montada por partes no Dart (`Uri.https('host', ...)` ou `Uri(scheme: ..., host: ...)`, que deixam só o host no build): a prova final é abrir o app com a rede desligada e não ver requisição fora de `localhost`.
 
+**Sessão.** Ela dura 30 minutos sem requisição ao backend. Aos 28, o app abre o aviso "Sua sessão expira em 2 minutos"; só "Continuar" o fecha, com um `GET /api/me`. O app não chama o backend sozinho: se o aviso ficar aberto além do prazo, "Continuar" leva ao login. Quando a sessão expira, o app guarda a tela atual (só o caminho, no `sessionStorage`) e volta a ela depois do login; o que não foi salvo se perde. "Sair" fica no menu do usuário, no pé do menu lateral. Se outra aba sair e entrar com outro usuário, a aba antiga não repete nada em nome dele: na primeira gravação recusada, ou no "Continuar", ela recarrega.
+
 **Testes.** `flutter test` roda na VM e pula o que só existe no Chrome: o cliente HTTP do navegador (o cookie de sessão indo ao backend) e a navegação de página. O script roda `flutter analyze` e as duas suítes:
 
 ```bash
@@ -105,6 +107,9 @@ A inicialização do app e o login de ponta a ponta não têm teste automatizado
 
 1. **Login.** Numa janela anônima, abra o app: ele leva ao Keycloak e volta com o menu e o seu nome. Confira nos temas claro e escuro do sistema, sem requisição fora de `localhost`. A aba mostra o ícone do app e o título `Início · Controle Financeiro`.
 2. **Link direto.** Com a sessão aberta, abra `http://localhost:3000/cadastros` e recarregue (F5): a tela é Cadastros, e não o Início.
-3. **Volta com erro.** Abra `http://localhost:3000/?login-erro=x`: aparece "Não foi possível entrar. Tente de novo." e nenhuma chamada a `/api/me`.
+3. **Volta com erro.** Abra `http://localhost:3000/?login-erro=x`: aparece "Não foi possível entrar. Tente de novo." e nenhuma chamada a `/api/me`. Com `?login-erro=usuario-nao-cadastrado` e `?login-erro=usuario-inativo`, aparece a mensagem de cada motivo, com o nome do `.env`.
 4. **Leitor de tela.** No console, `document.querySelectorAll('flt-semantics').length` é maior que zero.
 5. **Backend parado.** Pare o backend e recarregue: aparece a mesma mensagem. "Entrar" leva à página de erro do navegador, e o Voltar retorna ao app.
+6. **Sessão expirada.** Em `/cadastros`, reinicie o backend (a sessão é em memória) e recarregue: o app vai ao Keycloak e, depois do login, volta a `/cadastros`.
+7. **Sair.** Menu do usuário → "Sair": há um `POST /api/logout` com o header `X-XSRF-TOKEN` e resposta 204, e o app pede a senha de novo.
+8. **Aviso de sessão.** Deixe o app parado por 28 minutos: o aviso abre, sem nenhuma requisição na aba *Network*. "Continuar" faz um único `GET /api/me`.

@@ -341,7 +341,7 @@
 1 flutter_bootstrap.js https://web.dev/articles/coop-coep
 1 flutter_bootstrap.js https://wicg.github.io/cross-origin-storage/
 1 flutter_bootstrap.js https://www.gstatic.com/flutter-canvaskit
-1 main.dart.js http://localhost:8383/api/me
+1 main.dart.js http://localhost:8383
 1 main.dart.js http://localhost:8383/oauth2/authorization/keycloak
 1 main.dart.js https://api.flutter.dev/flutter/material/Scaffold/of.html
 1 main.dart.js https://docs.flutter.dev/cookbook/design/fonts

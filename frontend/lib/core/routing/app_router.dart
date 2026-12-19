@@ -22,7 +22,7 @@ GoRouter createRouter({String? initialLocation}) => GoRouter(
           key: const ValueKey('shell'),
           child: AppShell(
             route: route,
-            loginError: state.uri.queryParameters.containsKey('login-erro'),
+            loginError: state.uri.queryParameters['login-erro'],
             child: _pageOf(route),
           ),
         ),

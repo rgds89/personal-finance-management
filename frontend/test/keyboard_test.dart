@@ -1,7 +1,9 @@
 import 'package:finance_app/core/theme/app_theme.dart';
+import 'package:finance_app/core/theme/tokens.dart';
 import 'package:finance_app/shared/focus_ring.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'support/app_harness.dart';
@@ -58,6 +60,8 @@ void main() {
     expectFocused(tester, registry);
 
     await press(tester, LogicalKeyboardKey.tab);
+    expectFocused(tester, find.byIcon(Icons.person_outline));
+    await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, toggle);
     await press(tester, LogicalKeyboardKey.enter);
     expect(find.text('Início'), findsOneWidget);
@@ -65,9 +69,12 @@ void main() {
     await press(tester, LogicalKeyboardKey.enter);
     expect(currentLocation(tester), '/');
 
-    // Do Início: Cadastros e, dando a volta, o item de recolher.
+    // Do Início: Cadastros, o menu do usuário no rodapé e, dando a volta, o
+    // item de recolher.
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, registry);
+    await press(tester, LogicalKeyboardKey.tab);
+    expectFocused(tester, find.byIcon(Icons.person_outline));
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, find.byIcon(Icons.menu_open));
     await press(tester, LogicalKeyboardKey.enter);
@@ -84,6 +91,7 @@ void main() {
     await press(tester, LogicalKeyboardKey.tab);
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, find.byIcon(Icons.home_outlined));
+    await press(tester, LogicalKeyboardKey.tab);
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, find.text('Ir para o Início'));
 
@@ -106,6 +114,83 @@ void main() {
     await press(tester, LogicalKeyboardKey.enter);
 
     expect(api.navigations, [loginUrl]);
+    semantics.dispose();
+  });
+
+  testWidgets('menu do usuário: Enter abre em Sair, Esc devolve o foco', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final api = FakeApi.handling(
+      (request) async => request.url.path == '/api/me'
+          ? meResponse(null)
+          : http.Response('', 204),
+    );
+    await pumpApp(tester, overrides: [apiOverride(api)]);
+    final userMenu = find.byIcon(Icons.person_outline);
+
+    for (var i = 0; i < 3; i++) {
+      await press(tester, LogicalKeyboardKey.tab);
+    }
+    expectFocused(tester, userMenu);
+    void expectOpen(bool open) => expect(
+      tester.getSemantics(userMenu),
+      isSemantics(label: 'Menu do usuário', isExpanded: open),
+    );
+    expectOpen(false);
+
+    await press(tester, LogicalKeyboardKey.enter);
+    expectOpen(true);
+    expectFocused(tester, find.text('Sair'));
+
+    // O anel é desenhado fora do item: o painel do menu não pode cortá-lo.
+    Rect rectOf(Type type) => tester.getRect(
+      find
+          .ancestor(
+            of: find.byType(MenuItemButton),
+            matching: find.byType(type),
+          )
+          .first,
+    );
+    final ring = rectOf(FocusRing).inflate(AppFocus.offset + AppFocus.width);
+    final panel = rectOf(Material);
+    expect(panel.expandToInclude(ring), panel);
+
+    await press(tester, LogicalKeyboardKey.escape);
+    expect(find.text('Sair'), findsNothing);
+    expectOpen(false);
+    expectFocused(tester, userMenu);
+
+    // Com o mouse, o mesmo item abre e fecha.
+    for (final open in [true, false]) {
+      await tester.tap(userMenu);
+      await tester.pumpAndSettle();
+      expectOpen(open);
+    }
+    expect(find.text('Sair'), findsNothing);
+
+    await press(tester, LogicalKeyboardKey.enter);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(api.log, ['GET /api/me', 'POST /api/logout']);
+    semantics.dispose();
+  });
+
+  testWidgets('aviso de sessão: Continuar já focado, e Enter renova', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final api = FakeApi(() async => meResponse(null));
+    await pumpApp(tester, overrides: [apiOverride(api)]);
+    // Com o foco no menu, como quem estava usando o teclado.
+    await press(tester, LogicalKeyboardKey.tab);
+    await tester.pump(const Duration(minutes: 28));
+    await tester.pumpAndSettle();
+
+    expectFocused(tester, find.text('Continuar'));
+    await press(tester, LogicalKeyboardKey.enter);
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(api.requests, hasLength(2));
     semantics.dispose();
   });
 }

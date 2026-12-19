@@ -22,7 +22,7 @@ fi
 build=${1:-$scripts_dir/../frontend/build/web}
 
 if [[ ! -f $build/index.html ]]; then
-  echo "Não há build web em $build (rode: flutter build web --no-web-resources-cdn)." >&2
+  echo "Não há build web em $build (rode: scripts/build-web.sh)." >&2
   exit 2
 fi
 

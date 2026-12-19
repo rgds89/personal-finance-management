@@ -17,6 +17,7 @@ final toggle = inRail(find.byIcon(Icons.menu));
 final collapse = inRail(find.byIcon(Icons.menu_open));
 final home = inRail(find.byIcon(Icons.home_outlined));
 final registry = inRail(find.byIcon(Icons.folder_outlined));
+final userMenu = inRail(find.byIcon(Icons.person_outline));
 
 double railWidth(WidgetTester tester) =>
     tester.getSize(find.byType(AppNavigationRail)).width;
@@ -29,13 +30,16 @@ void main() {
       for (final finder in [
         toggle,
         home,
-        inRail(find.byType(Divider)),
+        inRail(find.byType(Divider)).first,
         registry,
+        inRail(find.byType(Divider)).last,
+        userMenu,
       ])
         tester.getCenter(finder).dy,
     ];
     expect(y, orderedEquals([...y]..sort()));
-    expect(inRail(find.byType(Icon)), findsNWidgets(3));
+    expect(inRail(find.byType(Divider)), findsNWidgets(2));
+    expect(inRail(find.byType(Icon)), findsNWidgets(4));
   });
 
   testWidgets('menu do familiar: só Início', (tester) async {
@@ -43,8 +47,10 @@ void main() {
 
     expect(home, findsOneWidget);
     expect(registry, findsNothing);
-    expect(inRail(find.byType(Divider)), findsNothing);
-    expect(inRail(find.byType(Icon)), findsNWidgets(2));
+    // Um único divisor, o do menu do usuário.
+    expect(inRail(find.byType(Divider)), findsOneWidget);
+    expect(userMenu, findsOneWidget);
+    expect(inRail(find.byType(Icon)), findsNWidgets(3));
   });
 
   for (final permission in [
