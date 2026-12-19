@@ -5,7 +5,9 @@ import 'focus_ring.dart';
 
 /// Não há sessão e ela não veio sozinha: só o botão tenta de novo (AD-13).
 class EntryFailure extends StatelessWidget {
-  const EntryFailure({super.key, required this.onLogin});
+  const EntryFailure({super.key, required this.message, required this.onLogin});
+
+  final String message;
 
   final VoidCallback onLogin;
 
@@ -21,7 +23,7 @@ class EntryFailure extends StatelessWidget {
             Semantics(
               liveRegion: true,
               child: Text(
-                'Não foi possível entrar. Tente de novo.',
+                message,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),

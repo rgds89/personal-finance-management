@@ -4,12 +4,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/access_denied.dart';
+import '../../shared/api_error.dart';
 import '../../shared/entry_failure.dart';
 import '../../shared/navigation_rail.dart';
 import '../../shared/page_header.dart';
+import '../../shared/session_warning.dart';
 import '../api/api_client.dart';
 import '../api/me.dart';
 import '../data/me_providers.dart';
+import '../session/login_error.dart';
 import '../theme/tokens.dart';
 import 'app_route.dart';
 
@@ -31,8 +34,8 @@ class AppShell extends ConsumerStatefulWidget {
 
   final AppRoute route;
 
-  /// Veio `?login-erro=`: a sessão não existe e nada é perguntado à API.
-  final bool loginError;
+  /// O motivo em `?login-erro=`: a sessão não existe e nada é perguntado à API.
+  final String? loginError;
   final Widget child;
 
   @override
@@ -41,10 +44,33 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   bool _expanded = false;
+  bool _signingOut = false;
+
+  /// De volta do login, leva à tela em que a sessão expirou (AD-13).
+  void _restoreRoute() {
+    final saved = ref.read(apiClientProvider).takeSavedRoute();
+    if (AppRoute.values.any((route) => route.path == saved)) context.go(saved!);
+  }
+
+  Future<void> _signOut() async {
+    if (_signingOut) return;
+    _signingOut = true;
+    try {
+      await ref.read(apiClientProvider).logout();
+    } catch (error) {
+      _signingOut = false;
+      if (mounted) showApiError(context, error);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.loginError) return _entryFailure();
+    final loginError = widget.loginError;
+    if (loginError != null) return _entryFailure(loginError);
+
+    ref.listen(meProvider, (previous, next) {
+      if (next is AsyncData) _restoreRoute();
+    });
 
     return switch (ref.watch(meProvider)) {
       AsyncData(:final value) => _frame(value),
@@ -54,12 +80,14 @@ class _AppShellState extends ConsumerState<AppShell> {
           child: Semantics(liveRegion: true, child: const Text('Carregando…')),
         ),
       ),
-      AsyncError() => _entryFailure(),
+      AsyncError() => _entryFailure(loginFailedReason),
     };
   }
 
-  Widget _entryFailure() =>
-      EntryFailure(onLogin: () => ref.read(apiClientProvider).goToLogin());
+  Widget _entryFailure(String reason) => EntryFailure(
+    message: loginErrorMessage(reason),
+    onLogin: () => ref.read(apiClientProvider).goToLogin(),
+  );
 
   Widget _frame(Me me) {
     final groups = [
@@ -80,7 +108,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     return Title(
       title: '${widget.route.title} · $appTitle',
       color: Theme.of(context).colorScheme.primary,
-      child: _shell(me, groups),
+      child: SessionWarning(child: _shell(me, groups)),
     );
   }
 
@@ -100,6 +128,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 expanded: _expanded,
                 onToggle: () => setState(() => _expanded = !_expanded),
                 groups: groups,
+                onSignOut: _signOut,
               ),
             ),
           ),

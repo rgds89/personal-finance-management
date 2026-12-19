@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:finance_app/core/api/api_client.dart';
 import 'package:finance_app/core/api/me.dart';
 import 'package:finance_app/core/app_provider_scope.dart';
@@ -58,30 +60,83 @@ const familiar = {
 
 const loginUrl = 'http://localhost:8383/oauth2/authorization/keycloak';
 
-/// Um `ApiClient` de verdade sobre um HTTP de mentira, que anota as chamadas e
-/// as navegações de página.
+/// Um `ApiClient` de verdade sobre um HTTP de mentira, que anota as requisições,
+/// as navegações de página e a rota guardada.
 final class FakeApi {
   FakeApi([Future<http.Response> Function()? respond])
-    : _respond = respond ?? (() async => http.Response('', 500));
+    : _handle = ((_) =>
+          respond?.call() ?? Future.value(http.Response('', 500)));
 
-  final Future<http.Response> Function() _respond;
-  final List<Uri> calls = [];
+  /// Responde olhando a requisição.
+  FakeApi.handling(this._handle);
+
+  final Future<http.Response> Function(http.Request) _handle;
+  final List<http.Request> requests = [];
   final List<String> navigations = [];
 
   /// De cada navegação, se a página saiu do histórico.
   final List<bool> replaced = [];
 
+  /// A rota atual do navegador e a guardada no `sessionStorage`.
+  String path = '/';
+  String? savedRoute;
+
+  List<Uri> get calls => [for (final request in requests) request.url];
+
+  /// `MÉTODO /caminho` de cada requisição, na ordem.
+  List<String> get log => [
+    for (final request in requests) '${request.method} ${request.url.path}',
+  ];
+
   late final ApiClient client = ApiClient(
     httpClient: MockClient((request) {
-      calls.add(request.url);
-      return _respond();
+      requests.add(request);
+      return _handle(request);
     }),
     navigate: (url, {required replace}) {
       navigations.add(url);
       replaced.add(replace);
     },
+    currentPath: () => path,
+    readSavedRoute: () => savedRoute,
+    saveRoute: (route) => savedRoute = route,
   );
 }
+
+http.Response meResponse(
+  String? memberName, {
+  Iterable<String> permissions = const ['insights:read'],
+  String csrfToken = 'token-1',
+  String username = 'maria',
+}) => http.Response(
+  jsonEncode({
+    'username': username,
+    'memberName': memberName,
+    'permissions': [...permissions],
+    'csrfToken': csrfToken,
+  }),
+  200,
+  headers: {'content-type': 'application/json'},
+);
+
+/// Um `ProblemDetail` como o backend responde.
+http.Response problem(
+  int status,
+  String type,
+  String detail, {
+  List<Map<String, String>>? errors,
+}) => http.Response.bytes(
+  utf8.encode(
+    jsonEncode({
+      'type': type,
+      'status': status,
+      'detail': detail,
+      'errors': ?errors,
+    }),
+  ),
+  status,
+  headers: {'content-type': 'application/problem+json;charset=UTF-8'},
+);
 
 Override apiOverride(FakeApi api) =>
     apiClientProvider.overrideWithValue(api.client);

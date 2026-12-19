@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:finance_app/core/routing/app_shell.dart';
 import 'package:finance_app/shared/navigation_rail.dart';
@@ -10,18 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'support/app_harness.dart';
 
 const failureMessage = 'Não foi possível entrar. Tente de novo.';
-
-http.Response meResponse(
-  String? memberName, {
-  List<String> permissions = const ['insights:read'],
-}) => http.Response(
-  jsonEncode({
-    'username': 'maria',
-    'memberName': memberName,
-    'permissions': permissions,
-  }),
-  200,
-);
 
 /// Tempo de sobra para uma nova tentativa, se houvesse.
 Future<void> letTimePass(WidgetTester tester) async {
