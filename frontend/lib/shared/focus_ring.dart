@@ -3,12 +3,20 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/tokens.dart';
 
 /// Anel de foco em cobre em volta de [child], quando o foco está nele ou num
-/// descendente e a navegação é por teclado ou mouse.
+/// descendente e a navegação é por teclado ou mouse. Com [fromAncestor], o foco é
+/// o do controle que envolve o anel, como o de uma aba, que não deixa envolvê-lo
+/// por fora.
 class FocusRing extends StatefulWidget {
-  const FocusRing({super.key, required this.child, this.radius = AppRadius.md});
+  const FocusRing({
+    super.key,
+    required this.child,
+    this.radius = AppRadius.md,
+    this.fromAncestor = false,
+  });
 
   final Widget child;
   final double radius;
+  final bool fromAncestor;
 
   @override
   State<FocusRing> createState() => _FocusRingState();
@@ -33,8 +41,11 @@ class _FocusRingState extends State<FocusRing> {
 
   @override
   Widget build(BuildContext context) {
+    final focused = widget.fromAncestor
+        ? Focus.maybeOf(context)?.hasPrimaryFocus ?? false
+        : _focused;
     final visible =
-        _focused &&
+        focused &&
         FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
     return Focus(
       canRequestFocus: false,

@@ -41,6 +41,9 @@ enum Resource {
   /// Membros da família.
   members,
 
+  /// Contas e cartões.
+  accounts,
+
   /// Quem está logado: o `/api/me`.
   session,
 }
@@ -57,6 +60,7 @@ final class MutationKey {
   static const payroll = MutationKey('payroll');
   static const settings = MutationKey('settings');
   static const member = MutationKey('member');
+  static const account = MutationKey('account');
 
   final String name;
 
@@ -89,6 +93,7 @@ const Map<MutationKey, Set<Resource>> invalidationMap = {
   MutationKey.settings: {Resource.headroom, Resource.indicators},
   // O `memberName` do cabeçalho vem do cadastro.
   MutationKey.member: {Resource.members, Resource.session},
+  MutationKey.account: {Resource.accounts},
 };
 
 /// Uma mutação foi chamada sem entrada em [invalidationMap].

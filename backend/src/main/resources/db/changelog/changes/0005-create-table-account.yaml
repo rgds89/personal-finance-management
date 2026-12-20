@@ -1,0 +1,227 @@
+# account, account_import_format e card (modelo, seção 3.2). Dono: módulo accounts.
+databaseChangeLog:
+  - changeSet:
+      id: 0005-create-table-account
+      author: personal-finance-management
+      changes:
+        - createTable:
+            tableName: account
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(60)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_account_name
+              - column:
+                  name: type
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: institution
+                  type: VARCHAR(60)
+              - column:
+                  name: holder_member_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_account_holder_member
+                    references: household_member(id)
+              - column:
+                  name: external_ref
+                  type: VARCHAR(30)
+              - column:
+                  name: opening_balance
+                  type: DECIMAL(15,2)
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: opening_balance_date
+                  type: DATE
+              - column:
+                  name: is_emergency_reserve
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: closing_day
+                  type: TINYINT
+              - column:
+                  name: due_day
+                  type: TINYINT
+              - column:
+                  name: credit_limit
+                  type: DECIMAL(15,2)
+              - column:
+                  name: payment_account_id
+                  type: BIGINT
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_account_created_by
+                    references: app_user(id)
+              - column:
+                  name: updated_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_account_updated_by
+                    references: app_user(id)
+        - addForeignKeyConstraint:
+            baseTableName: account
+            baseColumnNames: payment_account_id
+            constraintName: fk_account_payment_account
+            referencedTableName: account
+            referencedColumnNames: id
+        # As colunas de cartão ficam na própria tabela e só o cartão as preenche.
+        - sql:
+            sql: >-
+              ALTER TABLE account ADD CONSTRAINT ck_account_card_columns CHECK
+              (type = 'CREDIT_CARD' OR (closing_day IS NULL AND due_day IS NULL
+              AND credit_limit IS NULL AND payment_account_id IS NULL))
+        - createTable:
+            tableName: account_import_format
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: account_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_account_import_format_account
+                    references: account(id)
+              - column:
+                  name: format
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: file_type
+                  type: VARCHAR(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_account_import_format_created_by
+                    references: app_user(id)
+              - column:
+                  name: updated_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_account_import_format_updated_by
+                    references: app_user(id)
+        - addUniqueConstraint:
+            tableName: account_import_format
+            columnNames: account_id, format
+            constraintName: uk_account_import_format_format
+        - addUniqueConstraint:
+            tableName: account_import_format
+            columnNames: account_id, file_type
+            constraintName: uk_account_import_format_file_type
+        - createTable:
+            tableName: card
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: account_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_card_account
+                    references: account(id)
+              - column:
+                  name: last_digits
+                  type: CHAR(4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: member_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_card_member
+                    references: household_member(id)
+              - column:
+                  name: label
+                  type: VARCHAR(60)
+              - column:
+                  name: created_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_card_created_by
+                    references: app_user(id)
+              - column:
+                  name: updated_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_card_updated_by
+                    references: app_user(id)
+        - addUniqueConstraint:
+            tableName: card
+            columnNames: account_id, last_digits
+            constraintName: uk_card_account_last_digits

@@ -5,6 +5,7 @@ import '../../core/data/members_providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/api_error.dart';
 import '../../shared/focus_ring.dart';
+import 'list_states.dart';
 import 'member_dialog.dart';
 
 /// A seção Membros de Cadastros. Sem [canWrite], só a lista.
@@ -15,85 +16,38 @@ class MembersSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.gap,
       children: [
-        Row(
-          spacing: AppSizes.gap,
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text('Membros', style: theme.textTheme.titleMedium),
+        if (canWrite)
+          Align(
+            alignment: Alignment.centerRight,
+            child: FocusRing(
+              child: FilledButton(
+                onPressed: () => showMemberDialog(context),
+                child: const Text('+ Novo membro'),
               ),
             ),
-            if (canWrite)
-              FocusRing(
-                child: FilledButton(
-                  onPressed: () => showMemberDialog(context),
-                  child: const Text('+ Novo membro'),
-                ),
-              ),
-          ],
-        ),
+          ),
         Expanded(
           child: switch (ref.watch(membersProvider)) {
             // Na releitura o Riverpod mantém o erro anterior, só que carregando.
-            AsyncError(isLoading: true) => const _Note('Carregando…'),
-            AsyncError(:final error) => _Failure(
+            AsyncError(isLoading: true) => const ListNote('Carregando…'),
+            AsyncError(:final error) => ListFailure(
               message: apiErrorMessage(error),
               onRetry: () => ref.invalidate(membersProvider),
             ),
-            AsyncValue(:final value?) when value.isEmpty => const _Note(
+            AsyncValue(:final value?) when value.isEmpty => const ListNote(
               'Nenhum membro cadastrado.',
             ),
             AsyncValue(:final value?) => _List(value, canWrite: canWrite),
-            _ => const _Note('Carregando…'),
+            _ => const ListNote('Carregando…'),
           },
         ),
       ],
     );
   }
-}
-
-class _Note extends StatelessWidget {
-  const _Note(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topLeft,
-    child: Semantics(liveRegion: true, child: Text(text)),
-  );
-}
-
-class _Failure extends StatelessWidget {
-  const _Failure({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topLeft,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSizes.gapSmall,
-      children: [
-        Semantics(liveRegion: true, child: Text(message)),
-        FocusRing(
-          child: OutlinedButton(
-            onPressed: onRetry,
-            child: const Text('Tentar de novo'),
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 class _List extends StatelessWidget {

@@ -125,3 +125,15 @@ Com o backend e o nginx de pé, e um segundo usuário criado no console do Keycl
 5. **Desativar.** Desligue "Ativo": a lista mostra "Desativado". Isso não mexe no login.
 
 O login de quem já entrou fica preso ao membro: não dá para trocá-lo nem passá-lo a outro. Confira o membro antes de informar um login que já foi usado, inclusive o seu.
+
+### Contas e cartões (história 1.10)
+
+Com o backend e o nginx de pé, entre como `titular` e abra Cadastros → Contas e cartões:
+
+1. **Conta corrente.** Crie a conta com a agência e conta como o extrato imprime e marque os dois formatos do Itaú.
+2. **Cartão.** Crie o cartão de crédito com o formato da fatura, fechamento, vencimento, limite, a conta corrente como pagadora e um plástico em "+ Cartão".
+3. **Dinheiro vivo e reserva.** Crie uma conta de cada tipo; o formulário mostra só os campos do tipo.
+4. **Duas abas.** Abra a edição da mesma conta em duas abas. Salve numa, salve na outra: aparece "Os dados mudaram; recarregue a tela." e "Recarregar" traz o que foi gravado.
+5. **Desativar.** Desligue "Ativa": a lista mostra "Desativada", e o `GET /api/accounts?active=true` não traz a conta.
+
+O tipo da conta não muda depois de criada. Remover um cartão apaga o registro dele.

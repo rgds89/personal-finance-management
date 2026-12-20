@@ -7,6 +7,7 @@ import '../../core/data/members_providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/api_error.dart';
 import '../../shared/focus_ring.dart';
+import 'form_fields.dart';
 
 /// Como a tela chama cada tipo.
 extension MemberTypeLabel on MemberType {
@@ -137,23 +138,23 @@ class _MemberDialogState extends State<_MemberDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSizes.gap,
             children: [
-              _Labeled(
+              Labeled(
                 'Nome',
                 TextField(
                   key: const Key('member-name'),
                   controller: _name,
                   autofocus: true,
-                  decoration: _decoration(error: _fieldError('name')),
+                  decoration: dialogDecoration(error: _fieldError('name')),
                   onSubmitted: (_) => _save(),
                 ),
               ),
-              _Labeled(
+              Labeled(
                 'Tipo',
                 FocusRing(
                   child: DropdownButtonFormField<MemberType>(
                     key: const Key('member-type'),
                     initialValue: _type,
-                    decoration: _decoration(error: _fieldError('type')),
+                    decoration: dialogDecoration(error: _fieldError('type')),
                     items: [
                       for (final type in MemberType.values)
                         DropdownMenuItem(value: type, child: Text(type.label)),
@@ -162,7 +163,7 @@ class _MemberDialogState extends State<_MemberDialog> {
                   ),
                 ),
               ),
-              _Labeled(
+              Labeled(
                 'Ordem',
                 TextField(
                   key: const Key('member-order'),
@@ -172,7 +173,7 @@ class _MemberDialogState extends State<_MemberDialog> {
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(4),
                   ],
-                  decoration: _decoration(
+                  decoration: dialogDecoration(
                     helper: 'Vazia, o membro novo vai para o fim.',
                     error: _fieldError('sortOrder'),
                   ),
@@ -180,13 +181,13 @@ class _MemberDialogState extends State<_MemberDialog> {
                 ),
               ),
               if (_showLogin)
-                _Labeled(
+                Labeled(
                   'Login no app',
                   TextField(
                     key: const Key('member-login'),
                     controller: _login,
                     autocorrect: false,
-                    decoration: _decoration(
+                    decoration: dialogDecoration(
                       helper: 'O usuário do Keycloak. Vazio, sem acesso.',
                       error: _fieldError('login'),
                     ),
@@ -232,34 +233,4 @@ class _MemberDialogState extends State<_MemberDialog> {
       ),
     );
   }
-
-  static InputDecoration _decoration({String? helper, String? error}) =>
-      InputDecoration(
-        isDense: true,
-        constraints: const BoxConstraints(
-          minHeight: AppSizes.dialogFieldHeight,
-        ),
-        helperText: helper,
-        errorText: error,
-        errorMaxLines: 2,
-      );
-}
-
-/// O rótulo acima do campo (DESIGN.md), lido junto com ele.
-class _Labeled extends StatelessWidget {
-  const _Labeled(this.label, this.field);
-
-  final String label;
-  final Widget field;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        field,
-      ],
-    ),
-  );
 }
