@@ -10,4 +10,7 @@ public interface UserLoginRepository extends JpaRepository<UserLogin, Long> {
 
 	boolean existsByAppUserIdAndIssuer(Long appUserId, String issuer);
 
+	/** Já entrou no app alguma vez, por qualquer issuer. */
+	boolean existsByAppUserId(Long appUserId);
+
 }

@@ -113,3 +113,15 @@ A inicialização do app e o login de ponta a ponta não têm teste automatizado
 6. **Sessão expirada.** Em `/cadastros`, reinicie o backend (a sessão é em memória) e recarregue: o app vai ao Keycloak e, depois do login, volta a `/cadastros`.
 7. **Sair.** Menu do usuário → "Sair": há um `POST /api/logout` com o header `X-XSRF-TOKEN` e resposta 204, e o app pede a senha de novo.
 8. **Aviso de sessão.** Deixe o app parado por 28 minutos: o aviso abre, sem nenhuma requisição na aba *Network*. "Continuar" faz um único `GET /api/me`.
+
+### Membros e o acesso de outra pessoa (história 1.9)
+
+Com o backend e o nginx de pé, e um segundo usuário criado no console do Keycloak (aqui `familiar-teste`, com o perfil `familiar`):
+
+1. **O seu membro.** Entre como `titular`, abra Cadastros → Membros e crie o seu membro com o seu username em "Login no app": o cabeçalho passa a mostrar o nome do membro, sem novo login.
+2. **Liberar.** Crie outro membro com o login `familiar-teste`. Numa janela anônima, entre com esse usuário: o app abre com o nome do membro e sem Cadastros no menu.
+3. **Retirar.** De volta ao `titular`, edite o membro, apague o login e salve. A sessão já aberta continua valendo; depois de "Sair", o próximo login mostra "Seu acesso está desativado".
+4. **Repor.** Informe de novo `familiar-teste` no mesmo membro. Outro username é recusado, porque a pessoa já entrou.
+5. **Desativar.** Desligue "Ativo": a lista mostra "Desativado". Isso não mexe no login.
+
+O login de quem já entrou fica preso ao membro: não dá para trocá-lo nem passá-lo a outro. Confira o membro antes de informar um login que já foi usado, inclusive o seu.

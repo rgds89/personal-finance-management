@@ -37,6 +37,12 @@ enum Resource {
 
   /// Indicadores.
   indicators,
+
+  /// Membros da família.
+  members,
+
+  /// Quem está logado: o `/api/me`.
+  session,
 }
 
 /// Identifica uma mutação. Não é um enum para que uma chave sem entrada no mapa
@@ -50,6 +56,7 @@ final class MutationKey {
   static const planning = MutationKey('planning');
   static const payroll = MutationKey('payroll');
   static const settings = MutationKey('settings');
+  static const member = MutationKey('member');
 
   final String name;
 
@@ -80,6 +87,8 @@ const Map<MutationKey, Set<Resource>> invalidationMap = {
   MutationKey.planning: _planningResources,
   MutationKey.payroll: _planningResources,
   MutationKey.settings: {Resource.headroom, Resource.indicators},
+  // O `memberName` do cabeçalho vem do cadastro.
+  MutationKey.member: {Resource.members, Resource.session},
 };
 
 /// Uma mutação foi chamada sem entrada em [invalidationMap].

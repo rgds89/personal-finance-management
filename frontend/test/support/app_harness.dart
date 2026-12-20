@@ -4,6 +4,7 @@ import 'package:finance_app/core/api/api_client.dart';
 import 'package:finance_app/core/api/me.dart';
 import 'package:finance_app/core/app_provider_scope.dart';
 import 'package:finance_app/core/data/me_providers.dart';
+import 'package:finance_app/core/data/members_providers.dart';
 import 'package:finance_app/core/routing/app_shell.dart';
 import 'package:finance_app/main.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -156,7 +157,7 @@ Future<void> pumpApp(
   await tester.pumpAndSettle();
 }
 
-/// O app de quem tem [permissions].
+/// O app de quem tem [permissions], sem nenhum membro cadastrado.
 Future<void> pumpSignedIn(
   WidgetTester tester,
   Set<String> permissions, {
@@ -172,6 +173,7 @@ Future<void> pumpSignedIn(
         permissions: permissions,
       ),
     ),
+    membersProvider.overrideWith((ref) async => const <Member>[]),
   ],
 );
 

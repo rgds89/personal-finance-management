@@ -72,8 +72,10 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (next is AsyncData) _restoreRoute();
     });
 
+    // Uma releitura que falha, depois de gravar um cadastro, mantém a tela com
+    // o que já se sabia.
     return switch (ref.watch(meProvider)) {
-      AsyncData(:final value) => _frame(value),
+      AsyncValue(:final value?) => _frame(value),
       // No 401 a página já está saindo para o login.
       AsyncError(error: Unauthenticated()) || AsyncLoading() => Scaffold(
         body: Center(
