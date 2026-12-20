@@ -48,6 +48,8 @@ class Backend {
       return me?.call(request) ??
           Future.value(meResponse(memberName, permissions: permissions));
     }
+    // A aba de contas, que é a primeira, fica vazia.
+    if (request.url.path == '/api/accounts') return json(<Object>[]);
     if (request.method == 'GET') {
       return list?.call(request) ?? Future.value(json(members));
     }
@@ -60,12 +62,21 @@ class Backend {
       jsonDecode(api.requests.singleWhere((r) => r.method != 'GET').body);
 }
 
+/// Vai para a aba Membros, sem esperar o que ela carrega.
+Future<void> openTab(WidgetTester tester) async {
+  if (find.widgetWithText(Tab, 'Membros').evaluate().isEmpty) return;
+  await tester.tap(find.widgetWithText(Tab, 'Membros'));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
+
 Future<Backend> pumpMembers(WidgetTester tester, Backend backend) async {
   await pumpApp(
     tester,
     location: '/cadastros',
     overrides: [apiOverride(backend.api)],
   );
+  await openTab(tester);
   return backend;
 }
 
@@ -167,7 +178,11 @@ void main() {
       await tester.pump(const Duration(minutes: 1));
 
       expect(find.text('O app está iniciando.'), findsOneWidget);
-      expect(backend.api.log, ['GET /api/me', 'GET /api/members']);
+      expect(backend.api.log, [
+        'GET /api/me',
+        'GET /api/accounts',
+        'GET /api/members',
+      ]);
 
       online = true;
       final pending = Completer<http.Response>();
@@ -183,6 +198,7 @@ void main() {
       expect(find.text('Ana'), findsOneWidget);
       expect(backend.api.log, [
         'GET /api/me',
+        'GET /api/accounts',
         'GET /api/members',
         'GET /api/members',
       ]);
@@ -247,12 +263,13 @@ void main() {
       expect(find.text('Maria'), findsNWidgets(2));
       expect(backend.api.log, [
         'GET /api/me',
+        'GET /api/accounts',
         'GET /api/members',
         'POST /api/members',
         'GET /api/members',
         'GET /api/me',
       ]);
-      expect(backend.api.requests[2].headers['X-XSRF-TOKEN'], 'token-1');
+      expect(backend.api.requests[3].headers['X-XSRF-TOKEN'], 'token-1');
     });
 
     testWidgets('releitura do /api/me que falha mantém a tela', (tester) async {
@@ -340,7 +357,11 @@ void main() {
       await tap(tester, find.text('Cancelar'));
 
       expect(dialog, findsNothing);
-      expect(backend.api.log, ['GET /api/me', 'GET /api/members']);
+      expect(backend.api.log, [
+        'GET /api/me',
+        'GET /api/accounts',
+        'GET /api/members',
+      ]);
     });
 
     testWidgets('recusa: o detail no diálogo, que continua preenchido', (
@@ -369,6 +390,7 @@ void main() {
       // Nada foi relido.
       expect(backend.api.log, [
         'GET /api/me',
+        'GET /api/accounts',
         'GET /api/members',
         'POST /api/members',
       ]);

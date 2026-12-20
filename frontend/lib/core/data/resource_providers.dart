@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
+import 'accounts_providers.dart';
 import 'invalidation.dart';
 import 'me_providers.dart';
 import 'members_providers.dart';
@@ -8,6 +9,7 @@ import 'members_providers.dart';
 /// `<recurso>_providers.dart` registra aqui os seus; sem isso, a mutação não os
 /// invalida.
 final Map<Resource, List<ProviderOrFamily>> resourceProviders = {
+  Resource.accounts: [accountsProvider],
   Resource.members: [membersProvider],
   Resource.session: [meProvider],
 };

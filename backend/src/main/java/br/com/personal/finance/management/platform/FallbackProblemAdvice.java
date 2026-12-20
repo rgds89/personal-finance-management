@@ -2,10 +2,13 @@ package br.com.personal.finance.management.platform;
 
 import java.net.URI;
 
+import jakarta.persistence.OptimisticLockException;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -33,6 +36,8 @@ class FallbackProblemAdvice extends ResponseEntityExceptionHandler {
 
 	static final URI INVALID_REQUEST = URI.create("urn:pfm:validacao");
 
+	static final URI CONFLICT = URI.create("urn:pfm:conflito");
+
 	/** Bean Validation dos records de {@code web}: o AD-7 pede um erro por campo. */
 	@Override
 	protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
@@ -47,6 +52,16 @@ class FallbackProblemAdvice extends ResponseEntityExceptionHandler {
 					.map(error -> new FieldProblem(error.getField(), error.getDefaultMessage()))
 					.toList());
 		return super.handleExceptionInternal(ex, problem, headers, status, request);
+	}
+
+	/** Outra gravação chegou antes numa tabela versionada (AD-17). */
+	@ExceptionHandler({ OptimisticLockingFailureException.class, OptimisticLockException.class })
+	ResponseEntity<ProblemDetail> conflict(Exception e) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+				"Os dados mudaram; recarregue a tela.");
+		problem.setType(CONFLICT);
+		problem.setTitle("Dados mudaram");
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
 	}
 
 	@ExceptionHandler(Exception.class)

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:finance_app/core/api/api_client.dart';
 import 'package:finance_app/core/api/me.dart';
 import 'package:finance_app/core/app_provider_scope.dart';
+import 'package:finance_app/core/data/accounts_providers.dart';
 import 'package:finance_app/core/data/me_providers.dart';
 import 'package:finance_app/core/data/members_providers.dart';
 import 'package:finance_app/core/routing/app_shell.dart';
@@ -157,7 +158,7 @@ Future<void> pumpApp(
   await tester.pumpAndSettle();
 }
 
-/// O app de quem tem [permissions], sem nenhum membro cadastrado.
+/// O app de quem tem [permissions], sem nenhuma conta nem membro cadastrado.
 Future<void> pumpSignedIn(
   WidgetTester tester,
   Set<String> permissions, {
@@ -173,6 +174,7 @@ Future<void> pumpSignedIn(
         permissions: permissions,
       ),
     ),
+    accountsProvider.overrideWith((ref) async => const <Account>[]),
     membersProvider.overrideWith((ref) async => const <Member>[]),
   ],
 );

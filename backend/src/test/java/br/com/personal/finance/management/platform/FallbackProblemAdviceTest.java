@@ -13,6 +13,8 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+import jakarta.persistence.OptimisticLockException;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -88,6 +91,16 @@ class FallbackProblemAdviceTest {
 	}
 
 	@Test
+	void aConcurrentWriteIsA409WhereverItIsDetected() throws Exception {
+		for (String route : new String[] { "/api/teste-conflito", "/api/teste-conflito-jpa" }) {
+			this.mvc.perform(get(route).with(oidcLogin()))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.type").value("urn:pfm:conflito"))
+				.andExpect(jsonPath("$.detail").value("Os dados mudaram; recarregue a tela."));
+		}
+	}
+
+	@Test
 	void anMvcServerErrorKeepsItsStatusInTheBodyToo(CapturedOutput output) throws Exception {
 		this.mvc.perform(get("/api/teste-indisponivel").with(oidcLogin()))
 			.andExpect(status().isServiceUnavailable())
@@ -139,6 +152,16 @@ class FallbackProblemAdviceTest {
 		@GetMapping("/api/teste-erro")
 		void fail() {
 			throw new IllegalStateException("falha na tabela-secreta");
+		}
+
+		@GetMapping("/api/teste-conflito")
+		void staleData() {
+			throw new OptimisticLockingFailureException("versão velha");
+		}
+
+		@GetMapping("/api/teste-conflito-jpa")
+		void staleEntity() {
+			throw new OptimisticLockException("versão velha");
 		}
 
 		@GetMapping("/api/teste-proprio")

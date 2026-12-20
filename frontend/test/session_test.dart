@@ -34,7 +34,10 @@ Future<FakeApi> pumpSession(
             return me?.call() ??
                 Future.value(meResponse(null, permissions: permissions));
           }
-          if (request.url.path == '/api/members') {
+          if (const {
+            '/api/accounts',
+            '/api/members',
+          }.contains(request.url.path)) {
             return Future.value(
               http.Response(
                 '[]',
@@ -274,7 +277,7 @@ void main() {
 
         expect(api.savedRoute, '/cadastros');
         expect(api.navigations, [loginUrl]);
-        expect(api.log, ['GET /api/me', 'GET /api/members', 'GET /api/me']);
+        expect(api.log, ['GET /api/me', 'GET /api/accounts', 'GET /api/me']);
       },
     );
 
@@ -337,7 +340,7 @@ void main() {
 
       await signOut(tester);
 
-      expect(api.log, ['GET /api/me', 'GET /api/members', 'POST /api/logout']);
+      expect(api.log, ['GET /api/me', 'GET /api/accounts', 'POST /api/logout']);
       expect(api.requests.last.headers['X-XSRF-TOKEN'], 'token-1');
       expect(api.navigations, ['/']);
       expect(api.replaced, [true]);
@@ -421,7 +424,7 @@ void main() {
 
       expect(api.log, [
         'GET /api/me',
-        'GET /api/members',
+        'GET /api/accounts',
         'POST /api/logout',
         'GET /api/me',
       ]);

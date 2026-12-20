@@ -61,9 +61,14 @@ void main() {
 
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, find.byIcon(Icons.person_outline));
-    // Terminado o menu, a ação da tela de Cadastros, e de volta ao começo.
+    // Terminado o menu, as abas e a ação da tela de Cadastros, e de volta ao
+    // começo.
     await press(tester, LogicalKeyboardKey.tab);
-    expectFocused(tester, find.text('+ Novo membro'));
+    expectFocused(tester, find.text('Contas e cartões'));
+    await press(tester, LogicalKeyboardKey.tab);
+    expectFocused(tester, find.text('Membros'));
+    await press(tester, LogicalKeyboardKey.tab);
+    expectFocused(tester, find.text('+ Nova conta'));
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, toggle);
     await press(tester, LogicalKeyboardKey.enter);
