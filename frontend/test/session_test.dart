@@ -34,6 +34,15 @@ Future<FakeApi> pumpSession(
             return me?.call() ??
                 Future.value(meResponse(null, permissions: permissions));
           }
+          if (request.url.path == '/api/members') {
+            return Future.value(
+              http.Response(
+                '[]',
+                200,
+                headers: {'content-type': 'application/json'},
+              ),
+            );
+          }
           return logout?.call() ?? Future.value(http.Response('', 204));
         })
         ..path = location
@@ -193,7 +202,8 @@ void main() {
     });
 
     testWidgets('navegar pelo menu não recomeça o tempo', (tester) async {
-      await pumpSession(tester);
+      // Sem `member:read`, Cadastros não pede nada à API.
+      await pumpSession(tester, permissions: {'account:write'});
       await wait(tester, const Duration(minutes: 20));
 
       await tap(tester, find.byIcon(Icons.folder_outlined));
@@ -264,7 +274,7 @@ void main() {
 
         expect(api.savedRoute, '/cadastros');
         expect(api.navigations, [loginUrl]);
-        expect(api.requests, hasLength(2));
+        expect(api.log, ['GET /api/me', 'GET /api/members', 'GET /api/me']);
       },
     );
 
@@ -327,7 +337,7 @@ void main() {
 
       await signOut(tester);
 
-      expect(api.log, ['GET /api/me', 'POST /api/logout']);
+      expect(api.log, ['GET /api/me', 'GET /api/members', 'POST /api/logout']);
       expect(api.requests.last.headers['X-XSRF-TOKEN'], 'token-1');
       expect(api.navigations, ['/']);
       expect(api.replaced, [true]);
@@ -409,7 +419,12 @@ void main() {
 
       await signOut(tester);
 
-      expect(api.log, ['GET /api/me', 'POST /api/logout', 'GET /api/me']);
+      expect(api.log, [
+        'GET /api/me',
+        'GET /api/members',
+        'POST /api/logout',
+        'GET /api/me',
+      ]);
       expect(api.navigations, ['/']);
       expect(api.savedRoute, isNull);
     });

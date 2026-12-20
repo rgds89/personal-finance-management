@@ -143,6 +143,11 @@ abstract final class AppSizes {
   static const double railItem = 56;
   static const double railItemCollapsedHeight = 48;
   static const double railIndicatorHeight = 32;
+
+  /// Diálogo de formulário e a altura dos campos dele.
+  static const double dialogMinWidth = 320;
+  static const double dialogMaxWidth = 420;
+  static const double dialogFieldHeight = 48;
 }
 
 abstract final class AppFocus {

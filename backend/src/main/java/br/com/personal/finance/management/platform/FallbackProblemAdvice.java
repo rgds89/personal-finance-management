@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -29,6 +30,24 @@ class FallbackProblemAdvice extends ResponseEntityExceptionHandler {
 	private static final Logger log = LoggerFactory.getLogger(FallbackProblemAdvice.class);
 
 	static final URI INTERNAL_ERROR = URI.create("urn:pfm:erro-interno");
+
+	static final URI INVALID_REQUEST = URI.create("urn:pfm:validacao");
+
+	/** Bean Validation dos records de {@code web}: o AD-7 pede um erro por campo. */
+	@Override
+	protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Confira os campos e tente de novo.");
+		problem.setType(INVALID_REQUEST);
+		problem.setTitle("Dados inválidos");
+		problem.setProperty("errors",
+				ex.getBindingResult()
+					.getFieldErrors()
+					.stream()
+					.map(error -> new FieldProblem(error.getField(), error.getDefaultMessage()))
+					.toList());
+		return super.handleExceptionInternal(ex, problem, headers, status, request);
+	}
 
 	@ExceptionHandler(Exception.class)
 	ResponseEntity<ProblemDetail> unexpected(Exception e) {
@@ -68,6 +87,9 @@ class FallbackProblemAdvice extends ResponseEntityExceptionHandler {
 		problem.setType(INTERNAL_ERROR);
 		problem.setTitle("Erro interno");
 		return problem;
+	}
+
+	record FieldProblem(String field, String message) {
 	}
 
 }

@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../api/api_client.dart';
 import '../api/me.dart';
+import 'api_client_provider.dart';
 
-final apiClientProvider = Provider<ApiClient>((ref) => ApiClient.platform());
+export 'api_client_provider.dart';
 
 /// A sessão. Uma única chamada por abertura do app: sem retry (AD-13).
 final meProvider = FutureProvider<Me>(

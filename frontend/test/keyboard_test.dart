@@ -61,6 +61,9 @@ void main() {
 
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, find.byIcon(Icons.person_outline));
+    // Terminado o menu, a ação da tela de Cadastros, e de volta ao começo.
+    await press(tester, LogicalKeyboardKey.tab);
+    expectFocused(tester, find.text('+ Novo membro'));
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, toggle);
     await press(tester, LogicalKeyboardKey.enter);

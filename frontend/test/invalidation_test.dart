@@ -31,6 +31,7 @@ void main() {
       MutationKey.planning: planning,
       MutationKey.payroll: planning,
       MutationKey.settings: {Resource.headroom, Resource.indicators},
+      MutationKey.member: {Resource.members, Resource.session},
     });
   });
 
