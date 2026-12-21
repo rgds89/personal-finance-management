@@ -148,6 +148,35 @@ abstract final class AppSizes {
   static const double dialogMinWidth = 320;
   static const double dialogMaxWidth = 420;
   static const double dialogFieldHeight = 48;
+
+  /// A coluna da esquerda da grade do Início, a do hero.
+  static const double heroColumn = 390;
+
+  /// O `empty-hero` do Início vazio e o espaço entre o título e a mensagem.
+  static const emptyHeroPadding = EdgeInsets.symmetric(
+    horizontal: 32,
+    vertical: 30,
+  );
+  static const double emptyHeroGap = 6;
+
+  /// Sombra do hero, um pouco mais marcada que a do card.
+  static const double heroElevation = 3;
+
+  /// O `step-card`, o círculo do número e a seta entre os passos.
+  static const double stepCardPadding = 20;
+  static const double stepCardGap = 10;
+  static const double stepNumber = 30;
+  static const double stepNumberIcon = 18;
+  static const double stepArrow = 24;
+  static const double stepArrowGap = 14;
+
+  /// Abaixo desta largura de tela útil, os passos não cabem lado a lado.
+  static const double stepsRowMinWidth = 390;
+
+  /// Contorno tracejado: espessura, traço e intervalo.
+  static const double outlineWidth = 1;
+  static const double dash = 4;
+  static const double dashGap = 4;
 }
 
 abstract final class AppFocus {

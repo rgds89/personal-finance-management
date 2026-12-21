@@ -11,6 +11,7 @@ import '../../shared/page_header.dart';
 import '../../shared/session_warning.dart';
 import '../api/api_client.dart';
 import '../api/me.dart';
+import '../data/accounts_providers.dart';
 import '../data/me_providers.dart';
 import '../session/login_error.dart';
 import '../theme/tokens.dart';
@@ -45,6 +46,21 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   bool _expanded = false;
   bool _signingOut = false;
+
+  /// Cada visita a uma tela relê as contas. Na troca, a tela nova as observa no
+  /// mesmo quadro em que a velha sai, e o `autoDispose` não chega a descartar.
+  /// Se ninguém as observava, a tela nova já as pede, e não há o que invalidar.
+  @override
+  void didUpdateWidget(AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.route == widget.route || !ref.read(accountsProvider.exists)) {
+      return;
+    }
+    // Durante o build o Riverpod não deixa invalidar.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(accountsProvider);
+    });
+  }
 
   /// De volta do login, leva à tela em que a sessão expirou (AD-13).
   void _restoreRoute() {

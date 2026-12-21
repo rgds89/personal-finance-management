@@ -5,7 +5,7 @@ import '../../core/data/members_providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/api_error.dart';
 import '../../shared/focus_ring.dart';
-import 'list_states.dart';
+import '../../shared/list_states.dart';
 import 'member_dialog.dart';
 
 /// A seção Membros de Cadastros. Sem [canWrite], só a lista.

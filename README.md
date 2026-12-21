@@ -75,7 +75,7 @@ docker compose up -d
 scripts/build-web.sh
 ```
 
-O script roda `flutter build web --no-web-resources-cdn` com o `OWNER_DISPLAY_NAME` do `.env` e depois `scripts/verificar-build-web.sh`. Esse nome é o citado na tela de login (`Peça ao <nome> para liberar.`); vazio, o texto diz "titular". Só essa variável sai do `.env`.
+O script roda `flutter build web --no-web-resources-cdn` com o `OWNER_DISPLAY_NAME` do `.env` e depois `scripts/verificar-build-web.sh`. Esse nome é o citado na tela de login (`Peça ao <nome> para liberar.`) e no Início sem contas (`Fale com o <nome>.`); vazio, o texto diz "titular". Só essa variável sai do `.env`.
 
 Com o backend de pé, abra `http://localhost:3000` (sempre `localhost`): sem sessão, o app leva ao login do Keycloak e volta com o menu e o seu nome. Um novo build aparece ao recarregar a página, sem reiniciar o nginx. Outra URL de backend entra no build com `scripts/build-web.sh --dart-define=API_BASE_URL=...` (padrão `http://localhost:8383`, igual a `app.backend-url`); nesse caso a verificação abaixo reprova a URL nova até ela entrar na lista de permitidos.
 
@@ -137,3 +137,13 @@ Com o backend e o nginx de pé, entre como `titular` e abra Cadastros → Contas
 5. **Desativar.** Desligue "Ativa": a lista mostra "Desativada", e o `GET /api/accounts?active=true` não traz a conta.
 
 O tipo da conta não muda depois de criada. Remover um cartão apaga o registro dele.
+
+### Início vazio (história 1.11)
+
+Com o backend e o nginx de pé. Os itens 1 e 2 (sem conta) só valem num banco sem nenhuma conta ativa (nenhuma cadastrada ou todas desativadas em Cadastros):
+
+1. **Sem conta.** Entre como `titular`: o Início mostra "Nenhuma importação ainda" e os dois passos, com o passo 2 indisponível.
+2. **Sem conta, `familiar`.** Numa janela anônima, entre como `familiar-teste` (criado e liberado pelo roteiro de Membros, acima): só "As contas ainda não foram cadastradas. Fale com o <nome>." (o `OWNER_DISPLAY_NAME`; vazio, "titular"), sem passos.
+3. **Criar a conta.** De volta ao `titular`, o botão do passo 1 leva a Cadastros. Crie uma conta e volte ao Início pelo menu: o passo 1 aparece com "✓" e o passo 2, "Importar", em destaque, sem botão.
+4. **Com conta, `familiar`.** Recarregue a janela anônima: o título e a mensagem do topo, sem passos.
+5. **Teclado e janela estreita.** O Tab chega ao botão do passo 1 depois do menu e Enter abre Cadastros. Com a janela abaixo de 600 de largura, os passos ficam empilhados.
