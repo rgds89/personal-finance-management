@@ -46,6 +46,10 @@ void main() {
     final toggle = find.byIcon(Icons.menu);
     final home = find.byIcon(Icons.home_outlined);
     final registry = find.byIcon(Icons.folder_outlined);
+    final step = find.widgetWithText(
+      FilledButton,
+      'Cadastrar contas e cartões',
+    );
 
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, toggle);
@@ -77,16 +81,38 @@ void main() {
     await press(tester, LogicalKeyboardKey.enter);
     expect(currentLocation(tester), '/');
 
-    // Do Início: Cadastros, o menu do usuário no rodapé e, dando a volta, o
-    // item de recolher.
+    // Do Início: Cadastros, o menu do usuário no rodapé, o botão do passo 1
+    // e, dando a volta, o item de recolher.
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, registry);
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, find.byIcon(Icons.person_outline));
     await press(tester, LogicalKeyboardKey.tab);
+    expectFocused(tester, step);
+    await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, find.byIcon(Icons.menu_open));
     await press(tester, LogicalKeyboardKey.enter);
     expect(find.byIcon(Icons.menu), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('Início: o Tab chega ao passo 1 e Enter abre Cadastros', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpSignedIn(tester, titular);
+
+    // Recolher, Início, Cadastros e o menu do usuário, antes da tela.
+    for (var i = 0; i < 5; i++) {
+      await press(tester, LogicalKeyboardKey.tab);
+    }
+    expectFocused(
+      tester,
+      find.widgetWithText(FilledButton, 'Cadastrar contas e cartões'),
+    );
+
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(currentLocation(tester), '/cadastros');
     semantics.dispose();
   });
 

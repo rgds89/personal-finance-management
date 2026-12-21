@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/tokens.dart';
-import '../../shared/focus_ring.dart';
+import '../core/theme/tokens.dart';
+import 'focus_ring.dart';
 
-/// O aviso de lista carregando ou vazia.
+/// O aviso de uma leitura em andamento ou de uma lista vazia.
 class ListNote extends StatelessWidget {
   const ListNote(this.text, {super.key});
 

@@ -163,7 +163,7 @@ void main() {
       expect(find.text(warningTitle), findsOneWidget);
       expect(find.text(warningMessage), findsOneWidget);
       expect(find.text('Continuar'), findsOneWidget);
-      expect(api.requests, hasLength(1));
+      expect(api.log, ['GET /api/me', 'GET /api/accounts']);
     });
 
     testWidgets('não fecha por Esc nem por clique fora', (tester) async {
@@ -178,7 +178,7 @@ void main() {
       expect(warning, findsOneWidget);
     });
 
-    testWidgets('parado por 60 minutos: nenhuma chamada além da primeira', (
+    testWidgets('parado por 60 minutos: nenhuma chamada além das da entrada', (
       tester,
     ) async {
       final api = await pumpSession(tester);
@@ -188,7 +188,7 @@ void main() {
       }
 
       expect(warning, findsOneWidget);
-      expect(api.log, ['GET /api/me']);
+      expect(api.log, ['GET /api/me', 'GET /api/accounts']);
       expect(api.navigations, isEmpty);
     });
 
@@ -222,7 +222,7 @@ void main() {
       await tap(tester, find.text('Continuar'));
 
       expect(warning, findsNothing);
-      expect(api.log, ['GET /api/me', 'GET /api/me']);
+      expect(api.log, ['GET /api/me', 'GET /api/accounts', 'GET /api/me']);
 
       await wait(tester, const Duration(minutes: 27));
       expect(warning, findsNothing);
@@ -395,10 +395,14 @@ void main() {
 
           await wait(tester, const Duration(minutes: 1));
           expect(api.navigations, isEmpty);
-          expect(api.log, ['GET /api/me', 'POST /api/logout']);
+          expect(api.log, [
+            'GET /api/me',
+            'GET /api/accounts',
+            'POST /api/logout',
+          ]);
 
           await signOut(tester);
-          expect(api.requests, hasLength(3));
+          expect(api.requests, hasLength(4));
         },
       );
     }
@@ -443,7 +447,7 @@ void main() {
       pending.complete(http.Response('', 204));
       await tester.pumpAndSettle();
 
-      expect(api.log, ['GET /api/me', 'POST /api/logout']);
+      expect(api.log, ['GET /api/me', 'GET /api/accounts', 'POST /api/logout']);
     });
   });
 

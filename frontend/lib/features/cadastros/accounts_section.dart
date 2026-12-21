@@ -7,9 +7,9 @@ import '../../core/format/money_formatter.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/api_error.dart';
 import '../../shared/focus_ring.dart';
+import '../../shared/list_states.dart';
 import 'account_dialog.dart';
 import 'account_labels.dart';
-import 'list_states.dart';
 
 /// A seção Contas e cartões de Cadastros. Sem [canWrite], só a lista.
 class AccountsSection extends ConsumerWidget {
