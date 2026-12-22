@@ -86,7 +86,7 @@ class KeycloakDbInitScriptTest {
 
 		try (Connection connection = connect(APP_DATABASE, "finance", FINANCE_PASSWORD);
 				Statement statement = connection.createStatement()) {
-			assertThat(single(statement, "SHOW DATABASES")).doesNotContain("keycloak", "mysql");
+			assertThat(single(statement, "SHOW DATABASES")).contains("personal_finance_dev").doesNotContain("keycloak", "mysql");
 			assertThat(single(statement, "SHOW GRANTS FOR CURRENT_USER()")).noneMatch(g -> g.contains("ON *.*") && g.contains("ALL PRIVILEGES"))
 				.noneMatch(g -> g.contains("GRANT OPTION"))
 				.anyMatch(g -> g.contains("ON `" + APP_DATABASE + "`.*"))

@@ -1,0 +1,2 @@
+# Trava do AD-19: o devtools nunca sobe sobre o banco do uso real.
+org.springframework.context.ApplicationListener=br.com.personal.finance.management.platform.DevtoolsRealDatabaseGuard

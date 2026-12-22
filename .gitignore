@@ -40,3 +40,11 @@ build/
 ### Flutter ###
 frontend/.dart_tool/
 frontend/.flutter-plugins*
+
+### Operação (AD-15 e AD-19) ###
+# Extratos e backups nunca vão para o Git; os backups ficam em ~/personal-finance-backup, fora do repositório.
+*.pdf
+*.ofx
+*.sql.gz
+*.dump
+personal-finance-backup/
