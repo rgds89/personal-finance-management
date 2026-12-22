@@ -34,6 +34,25 @@ O primeiro comando cria o banco `keycloak` e o usuário `keycloak` (com privilé
 
 O mesmo vale para o usuário da aplicação (`finance`): `docker exec personal-finance-mysql /docker-entrypoint-initdb.d/01-finance-user.sh`. Esse script limita o usuário a `personal_finance` e `personal_finance_dev` e revoga o antigo `ALL PRIVILEGES ON *.*`; quem já tem o volume deve rodá-lo uma vez para que o `finance` deixe de enxergar o banco `keycloak`.
 
+## Operação: uso real, desenvolvimento, atualização e backup (história 1.12)
+
+Dois bancos no mesmo MySQL: `personal_finance` (uso real) e `personal_finance_dev` (desenvolvimento). O usuário da aplicação só tem privilégios nesses dois (confira com `SHOW GRANTS FOR 'finance'@'%'`); o banco `personal_finance_dev` é criado pelo `01-finance-user.sh`, que num volume já existente roda uma vez com o `docker exec` da seção acima. O Keycloak é o mesmo nos dois.
+
+| Script | Para quê |
+| --- | --- |
+| `scripts/iniciar.sh` | Uso real: sobe o compose e o jar empacotado (sem devtools) em `personal_finance`, com fuso `America/Sao_Paulo`. Depois de reiniciar o computador, a subida é manual. Log em `~/.local/state/personal-finance/logs`, um arquivo por subida do backend, apagados depois de 30 dias. |
+| `scripts/parar.sh` | Para o backend do uso real (os containers seguem no ar). Faça antes do `dev.sh` ou de restaurar um backup à mão. |
+| `scripts/dev.sh` | Desenvolvimento: `./mvnw spring-boot:run` em `personal_finance_dev`. Importações de teste só aqui. O backend recusa subir com o devtools apontando para `personal_finance`. |
+| `scripts/atualizar.sh` | Parar o backend, backup, `git pull`, `mvnw package`, build do front (`--no-web-resources-cdn`, com `API_BASE_URL` e `OWNER_DISPLAY_NAME`), subir. Se o `git pull` falhar, só religa a versão atual; se o build ou a subida falharem, restaura o backup do início e volta ao commit anterior. Exige árvore limpa. |
+| `scripts/backup.sh fechamento\|atualizacao` | `mysqldump --single-transaction` de `personal_finance` e `keycloak` juntos, em `~/personal-finance-backup/`. Guarda os 12 últimos de fechamento e os 5 últimos de atualização. |
+| `scripts/testar-restauracao.sh` | Restaura o dump mais recente num MySQL descartável e roda o Liquibase `validate` e `status`. |
+
+Rotina: `backup.sh fechamento` e `testar-restauracao.sh` no fechamento de cada mês; o `atualizar.sh` já faz o backup de atualização. O `status` do Liquibase lista changesets ainda não aplicados: num backup feito antes de uma atualização isso é esperado.
+
+**Cópia fora do computador.** Defina `BACKUP_EXTERNAL_DIR` no `.env` (disco externo ou pasta da nuvem): o `backup.sh` grava ali uma cópia `.gpg`, criptografada com `gpg --symmetric` (a frase-senha é pedida na hora; guarde-a fora do computador). Para abrir: `gpg --decrypt arquivo.sql.gz.gpg > arquivo.sql.gz`. Nunca copie o diretório de dados do MySQL com ele ligado.
+
+**Restaurar à mão** (por exemplo, o disco morreu): com o compose de pé e o backend parado (`scripts/parar.sh`), `gzip -dc ~/personal-finance-backup/<arquivo>.sql.gz | docker exec -i personal-finance-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot'`, com o Keycloak parado (`docker stop personal-finance-keycloak`) e religado depois. O dump apaga e recria os dois bancos. O dump não leva o `.env` (senhas do MySQL, `KEYCLOAK_CLIENT_SECRET`): guarde uma cópia dele fora do computador, junto da frase-senha da cópia `.gpg`.
+
 ## Entrar pelo backend (história 1.2)
 
 Com o ambiente de pé (`docker compose up -d`) e o `.env` completo, incluindo `KEYCLOAK_CLIENT_SECRET` e `APP_SECURITY_BOOTSTRAP_USERNAME` (o username do Keycloak do primeiro usuário, que o backend vincula no primeiro login; se estiver vazio ou ainda for `change-me-username`, o backend não sobe):

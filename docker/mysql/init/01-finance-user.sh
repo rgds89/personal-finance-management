@@ -4,6 +4,8 @@
 # e personal_finance_dev. Sem privilégios globais e sem GRANT OPTION: o usuário da
 # aplicação não enxerga o schema `keycloak` (hashes de senha, sessões, client secrets).
 #
+# Cria o banco de desenvolvimento (personal_finance_dev, AD-19) se ainda não existir.
+#
 # Idempotente: revoga qualquer concessão anterior (inclusive o antigo ALL PRIVILEGES ON *.*
 # com GRANT OPTION e PROXY) antes de conceder de novo.
 #
@@ -25,6 +27,7 @@ PASSWORD_SQL=${MYSQL_PASSWORD//\\/\\\\}
 PASSWORD_SQL=${PASSWORD_SQL//\'/\\\'}
 
 MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=socket -uroot <<SQL
+CREATE DATABASE IF NOT EXISTS \`personal_finance_dev\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 CREATE USER IF NOT EXISTS '${MYSQL_USER}'@'%' IDENTIFIED BY '${PASSWORD_SQL}';
 ALTER USER '${MYSQL_USER}'@'%' IDENTIFIED BY '${PASSWORD_SQL}';
 REVOKE ALL PRIVILEGES, GRANT OPTION FROM '${MYSQL_USER}'@'%';
