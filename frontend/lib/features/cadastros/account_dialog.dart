@@ -9,9 +9,9 @@ import '../../core/data/members_providers.dart';
 import '../../core/format/date_formatter.dart';
 import '../../core/money/money.dart';
 import '../../core/theme/tokens.dart';
-import '../../shared/api_error.dart';
 import '../../shared/focus_ring.dart';
 import 'account_labels.dart';
+import 'cadastro_dialog.dart';
 import 'form_fields.dart';
 
 /// O `type` da gravação que chegou depois de outra (AD-17).
@@ -336,16 +336,10 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
 
   /// O que o formulário ou a validação do backend diz do campo.
   String? _fieldError(String field) =>
-      _invalid[field] ??
-      switch (_error) {
-        ApiFailure(:final errors) =>
-          errors.where((error) => error.field == field).firstOrNull?.message,
-        _ => null,
-      };
+      _invalid[field] ?? apiFieldError(_error, field);
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final members = ref.watch(membersProvider).value ?? const <Member>[];
     final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
     final conflict = switch (_error) {
@@ -353,157 +347,120 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
       _ => false,
     };
 
-    return PopScope(
-      canPop: !_saving,
-      child: AlertDialog(
-        title: Text(_account == null ? 'Nova conta' : 'Editar conta'),
-        scrollable: true,
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: AppSizes.dialogMinWidth,
-            maxWidth: AppSizes.dialogMaxWidth,
-          ),
-          child: Column(
-            key: ValueKey(_generation),
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSizes.gap,
-            children: [
-              _field('Nome', 'name', _name, autofocus: true),
-              Labeled(
-                'Tipo',
-                FocusRing(
-                  child: DropdownButtonFormField<AccountType>(
-                    key: const Key('account-type'),
-                    initialValue: _type,
-                    isExpanded: true,
-                    decoration: dialogDecoration(
-                      helper: _account == null
-                          ? null
-                          : 'O tipo não muda depois de criada.',
-                      error: _fieldError('type'),
-                    ),
-                    items: [
-                      for (final type in AccountType.values)
-                        DropdownMenuItem(value: type, child: Text(type.label)),
-                    ],
-                    onChanged: _account != null
-                        ? null
-                        : (type) => setState(() {
-                            _type = type!;
-                            // Formato de outro tipo não acompanha a troca.
-                            _formats.removeWhere((f) => f.accountType != type);
-                          }),
-                  ),
-                ),
+    return CadastroDialog(
+      title: _account == null ? 'Nova conta' : 'Editar conta',
+      saving: _saving,
+      onSave: _save,
+      error: _error,
+      contentKey: ValueKey(_generation),
+      fields: [
+        _field('Nome', 'name', _name, autofocus: true),
+        Labeled(
+          'Tipo',
+          FocusRing(
+            child: DropdownButtonFormField<AccountType>(
+              key: const Key('account-type'),
+              initialValue: _type,
+              isExpanded: true,
+              decoration: dialogDecoration(
+                helper: _account == null
+                    ? null
+                    : 'O tipo não muda depois de criada.',
+                error: _fieldError('type'),
               ),
-              if (_type != AccountType.cash)
-                _field('Instituição', 'institution', _institution),
-              _memberPicker(
-                'Titular',
-                const Key('account-holder'),
-                _holderId,
-                members,
-                (id) => _holderId = id,
-                error: _fieldError('holderMemberId'),
-              ),
-              if (_hasReference)
-                _field(
-                  'Agência e conta',
-                  'externalRef',
-                  _reference,
-                  helper: 'Como o extrato imprime.',
-                ),
-              if (_type == AccountType.checking)
-                Column(
-                  children: [
-                    for (final format in ImportFormat.values)
-                      if (format.accountType == _type)
-                        FocusRing(
-                          child: CheckboxListTile(
-                            title: Text(format.label),
-                            contentPadding: EdgeInsets.zero,
-                            value: _formats.contains(format),
-                            onChanged: (checked) => setState(
-                              () => checked!
-                                  ? _formats.add(format)
-                                  : _formats.remove(format),
-                            ),
-                          ),
-                        ),
-                  ],
-                ),
-              if (_isCard) _cardFormat(),
-              _field(
-                'Saldo inicial',
-                'openingBalance',
-                _opening,
-                helper: 'Com sinal de menos quando é dívida.',
-                prefix: 'R\$ ',
-              ),
-              _field(
-                'Data do saldo inicial',
-                'openingBalanceDate',
-                _openingDate,
-                helper: 'dd/mm/aaaa',
-              ),
-              if (_type == AccountType.investment)
-                FocusRing(
-                  child: SwitchListTile(
-                    title: const Text('Reserva de emergência'),
-                    contentPadding: EdgeInsets.zero,
-                    value: _reserve,
-                    onChanged: (value) => setState(() => _reserve = value),
-                  ),
-                ),
-              if (_isCard) ..._cardAccountFields(members, accounts),
-              if (_account != null)
-                FocusRing(
-                  child: SwitchListTile(
-                    title: const Text('Ativa'),
-                    contentPadding: EdgeInsets.zero,
-                    value: _active,
-                    onChanged: (active) => setState(() => _active = active),
-                  ),
-                ),
-              if (_error case final error?)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    apiErrorMessage(error),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                ),
-              if (conflict)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FocusRing(
-                    child: OutlinedButton(
-                      onPressed: _saving ? null : _reload,
-                      child: const Text('Recarregar'),
-                    ),
-                  ),
-                ),
-            ],
+              items: [
+                for (final type in AccountType.values)
+                  DropdownMenuItem(value: type, child: Text(type.label)),
+              ],
+              onChanged: _account != null
+                  ? null
+                  : (type) => setState(() {
+                      _type = type!;
+                      // Formato de outro tipo não acompanha a troca.
+                      _formats.removeWhere((f) => f.accountType != type);
+                    }),
+            ),
           ),
         ),
-        actions: [
+        if (_type != AccountType.cash)
+          _field('Instituição', 'institution', _institution),
+        _memberPicker(
+          'Titular',
+          const Key('account-holder'),
+          _holderId,
+          members,
+          (id) => _holderId = id,
+          error: _fieldError('holderMemberId'),
+        ),
+        if (_hasReference)
+          _field(
+            'Agência e conta',
+            'externalRef',
+            _reference,
+            helper: 'Como o extrato imprime.',
+          ),
+        if (_type == AccountType.checking)
+          Column(
+            children: [
+              for (final format in ImportFormat.values)
+                if (format.accountType == _type)
+                  FocusRing(
+                    child: CheckboxListTile(
+                      title: Text(format.label),
+                      contentPadding: EdgeInsets.zero,
+                      value: _formats.contains(format),
+                      onChanged: (checked) => setState(
+                        () => checked!
+                            ? _formats.add(format)
+                            : _formats.remove(format),
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        if (_isCard) _cardFormat(),
+        _field(
+          'Saldo inicial',
+          'openingBalance',
+          _opening,
+          helper: 'Com sinal de menos quando é dívida.',
+          prefix: 'R\$ ',
+        ),
+        _field(
+          'Data do saldo inicial',
+          'openingBalanceDate',
+          _openingDate,
+          helper: 'dd/mm/aaaa',
+        ),
+        if (_type == AccountType.investment)
           FocusRing(
-            child: TextButton(
-              onPressed: _saving ? null : () => Navigator.of(context).pop(),
-              child: const Text('Cancelar'),
+            child: SwitchListTile(
+              title: const Text('Reserva de emergência'),
+              contentPadding: EdgeInsets.zero,
+              value: _reserve,
+              onChanged: (value) => setState(() => _reserve = value),
             ),
           ),
-          FocusRing(
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: const Text('Salvar'),
+        if (_isCard) ..._cardAccountFields(members, accounts),
+        if (_account != null)
+          ActiveSwitch(
+            label: 'Ativa',
+            value: _active,
+            onChanged: (active) => setState(() => _active = active),
+          ),
+      ],
+      afterError: [
+        if (conflict)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FocusRing(
+              child: OutlinedButton(
+                onPressed: _saving ? null : _reload,
+                child: const Text('Recarregar'),
+              ),
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 

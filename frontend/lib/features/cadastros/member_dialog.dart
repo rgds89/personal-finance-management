@@ -4,9 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_failure.dart';
 import '../../core/data/members_providers.dart';
-import '../../core/theme/tokens.dart';
-import '../../shared/api_error.dart';
 import '../../shared/focus_ring.dart';
+import 'cadastro_dialog.dart';
 import 'form_fields.dart';
 
 /// Como a tela chama cada tipo.
@@ -113,124 +112,77 @@ class _MemberDialogState extends State<_MemberDialog> {
     );
   }
 
-  /// A mensagem do backend para o campo, quando a validação o recusou.
-  String? _fieldError(String field) => switch (_error) {
-    ApiFailure(:final errors) =>
-      errors.where((error) => error.field == field).firstOrNull?.message,
-    _ => null,
-  };
+  String? _fieldError(String field) => apiFieldError(_error, field);
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return PopScope(
-      canPop: !_saving,
-      child: AlertDialog(
-        title: Text(widget.member == null ? 'Novo membro' : 'Editar membro'),
-        scrollable: true,
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: AppSizes.dialogMinWidth,
-            maxWidth: AppSizes.dialogMaxWidth,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSizes.gap,
-            children: [
-              Labeled(
-                'Nome',
-                TextField(
-                  key: const Key('member-name'),
-                  controller: _name,
-                  autofocus: true,
-                  decoration: dialogDecoration(error: _fieldError('name')),
-                  onSubmitted: (_) => _save(),
-                ),
-              ),
-              Labeled(
-                'Tipo',
-                FocusRing(
-                  child: DropdownButtonFormField<MemberType>(
-                    key: const Key('member-type'),
-                    initialValue: _type,
-                    decoration: dialogDecoration(error: _fieldError('type')),
-                    items: [
-                      for (final type in MemberType.values)
-                        DropdownMenuItem(value: type, child: Text(type.label)),
-                    ],
-                    onChanged: (type) => setState(() => _type = type!),
-                  ),
-                ),
-              ),
-              Labeled(
-                'Ordem',
-                TextField(
-                  key: const Key('member-order'),
-                  controller: _order,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(4),
-                  ],
-                  decoration: dialogDecoration(
-                    helper: 'Vazia, o membro novo vai para o fim.',
-                    error: _fieldError('sortOrder'),
-                  ),
-                  onSubmitted: (_) => _save(),
-                ),
-              ),
-              if (_showLogin)
-                Labeled(
-                  'Login no app',
-                  TextField(
-                    key: const Key('member-login'),
-                    controller: _login,
-                    autocorrect: false,
-                    decoration: dialogDecoration(
-                      helper: 'O usuário do Keycloak. Vazio, sem acesso.',
-                      error: _fieldError('login'),
-                    ),
-                    onSubmitted: (_) => _save(),
-                  ),
-                ),
-              if (widget.member != null)
-                FocusRing(
-                  child: SwitchListTile(
-                    title: const Text('Ativo'),
-                    contentPadding: EdgeInsets.zero,
-                    value: _active,
-                    onChanged: (active) => setState(() => _active = active),
-                  ),
-                ),
-              if (_error case final error?)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    apiErrorMessage(error),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                ),
+  Widget build(BuildContext context) => CadastroDialog(
+    title: widget.member == null ? 'Novo membro' : 'Editar membro',
+    saving: _saving,
+    onSave: _save,
+    error: _error,
+    fields: [
+      Labeled(
+        'Nome',
+        TextField(
+          key: const Key('member-name'),
+          controller: _name,
+          autofocus: true,
+          decoration: dialogDecoration(error: _fieldError('name')),
+          onSubmitted: (_) => _save(),
+        ),
+      ),
+      Labeled(
+        'Tipo',
+        FocusRing(
+          child: DropdownButtonFormField<MemberType>(
+            key: const Key('member-type'),
+            initialValue: _type,
+            decoration: dialogDecoration(error: _fieldError('type')),
+            items: [
+              for (final type in MemberType.values)
+                DropdownMenuItem(value: type, child: Text(type.label)),
             ],
+            onChanged: (type) => setState(() => _type = type!),
           ),
         ),
-        actions: [
-          FocusRing(
-            child: TextButton(
-              onPressed: _saving ? null : () => Navigator.of(context).pop(),
-              child: const Text('Cancelar'),
-            ),
-          ),
-          FocusRing(
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: const Text('Salvar'),
-            ),
-          ),
-        ],
       ),
-    );
-  }
+      Labeled(
+        'Ordem',
+        TextField(
+          key: const Key('member-order'),
+          controller: _order,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(4),
+          ],
+          decoration: dialogDecoration(
+            helper: 'Vazia, o membro novo vai para o fim.',
+            error: _fieldError('sortOrder'),
+          ),
+          onSubmitted: (_) => _save(),
+        ),
+      ),
+      if (_showLogin)
+        Labeled(
+          'Login no app',
+          TextField(
+            key: const Key('member-login'),
+            controller: _login,
+            autocorrect: false,
+            decoration: dialogDecoration(
+              helper: 'O usuário do Keycloak. Vazio, sem acesso.',
+              error: _fieldError('login'),
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+        ),
+      if (widget.member != null)
+        ActiveSwitch(
+          label: 'Ativo',
+          value: _active,
+          onChanged: (active) => setState(() => _active = active),
+        ),
+    ],
+  );
 }
