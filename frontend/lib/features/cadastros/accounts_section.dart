@@ -4,12 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/data/accounts_providers.dart';
 import '../../core/format/date_formatter.dart';
 import '../../core/format/money_formatter.dart';
-import '../../core/theme/tokens.dart';
-import '../../shared/api_error.dart';
-import '../../shared/focus_ring.dart';
-import '../../shared/list_states.dart';
 import 'account_dialog.dart';
 import 'account_labels.dart';
+import 'cadastro_section.dart';
 
 /// A seção Contas e cartões de Cadastros. Sem [canWrite], só a lista.
 class AccountsSection extends ConsumerWidget {
@@ -18,63 +15,14 @@ class AccountsSection extends ConsumerWidget {
   final bool canWrite;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSizes.gap,
-      children: [
-        if (canWrite)
-          Align(
-            alignment: Alignment.centerRight,
-            child: FocusRing(
-              child: FilledButton(
-                onPressed: () => showAccountDialog(context),
-                child: const Text('+ Nova conta'),
-              ),
-            ),
-          ),
-        Expanded(
-          child: switch (ref.watch(accountsProvider)) {
-            // Na releitura o Riverpod mantém o erro anterior, só que carregando.
-            AsyncError(isLoading: true) => const ListNote('Carregando…'),
-            AsyncError(:final error) => ListFailure(
-              message: apiErrorMessage(error),
-              onRetry: () => ref.invalidate(accountsProvider),
-            ),
-            AsyncValue(:final value?) when value.isEmpty => const ListNote(
-              'Nenhuma conta cadastrada.',
-            ),
-            AsyncValue(:final value?) => _List(value, canWrite: canWrite),
-            _ => const ListNote('Carregando…'),
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _List extends StatelessWidget {
-  const _List(this.accounts, {required this.canWrite});
-
-  final List<Account> accounts;
-  final bool canWrite;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: Card(
-      margin: EdgeInsets.zero,
-      child: ListView.separated(
-        shrinkWrap: true,
-        itemCount: accounts.length,
-        separatorBuilder: (context, index) => const Divider(height: 1),
-        itemBuilder: (context, index) => _Row(
-          key: ValueKey(accounts[index].id),
-          account: accounts[index],
-          canWrite: canWrite,
-        ),
-      ),
-    ),
+  Widget build(BuildContext context, WidgetRef ref) => CadastroSection<Account>(
+    newLabel: '+ Nova conta',
+    onNew: canWrite ? () => showAccountDialog(context) : null,
+    items: ref.watch(accountsProvider),
+    onRetry: () => ref.invalidate(accountsProvider),
+    emptyText: 'Nenhuma conta cadastrada.',
+    itemBuilder: (account) =>
+        _Row(key: ValueKey(account.id), account: account, canWrite: canWrite),
   );
 }
 
@@ -130,56 +78,15 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
     final details = _details;
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSizes.gap),
-        child: Row(
-          spacing: AppSizes.gap,
-          children: [
-            // Nome, dados e situação são lidos juntos.
-            Expanded(
-              child: MergeSemantics(
-                child: Row(
-                  spacing: AppSizes.gap,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(account.name, style: theme.textTheme.bodyLarge),
-                          Text(
-                            details.display,
-                            semanticsLabel: details.spoken,
-                            style: muted,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (!account.active) Text('Desativada', style: muted),
-                  ],
-                ),
-              ),
-            ),
-            if (canWrite)
-              FocusRing(
-                child: TextButton(
-                  onPressed: () => showAccountDialog(context, account: account),
-                  child: Text(
-                    'Editar',
-                    semanticsLabel: 'Editar ${account.name}',
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+    return CadastroRow(
+      name: account.name,
+      details: details.display,
+      spokenDetails: details.spoken,
+      inactiveLabel: account.active ? null : 'Desativada',
+      onEdit: canWrite
+          ? () => showAccountDialog(context, account: account)
+          : null,
     );
   }
 }
