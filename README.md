@@ -166,3 +166,47 @@ Com o backend e o nginx de pé. Os itens 1 e 2 (sem conta) só valem num banco s
 3. **Criar a conta.** De volta ao `titular`, o botão do passo 1 leva a Cadastros. Crie uma conta e volte ao Início pelo menu: o passo 1 aparece com "✓" e o passo 2, "Importar", em destaque, sem botão.
 4. **Com conta, `familiar`.** Recarregue a janela anônima: o título e a mensagem do topo, sem passos.
 5. **Teclado e janela estreita.** O Tab chega ao botão do passo 1 depois do menu e Enter abre Cadastros. Com a janela abaixo de 600 de largura, os passos ficam empilhados.
+
+## Primeira entrega no uso real (história 1.14)
+
+Roteiro da J0 no banco `personal_finance`, feito uma vez, com o código já na `main`. Rode tudo na raiz do projeto.
+
+**1. Preparar.** O `.env` precisa estar completo, com `APP_SECURITY_BOOTSTRAP_USERNAME` igual ao username que o titular vai usar no Keycloak. Suba o compose e confira os privilégios do usuário da aplicação:
+
+```bash
+git switch main && git pull --ff-only
+docker compose up -d --wait mysql   # espera o MySQL aceitar conexões
+docker compose up -d
+echo "SHOW GRANTS FOR 'finance'@'%'" | docker exec -i personal-finance-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot'
+```
+
+A lista deve citar só `personal_finance` e `personal_finance_dev` (além do `USAGE`). Se aparecer `ALL PRIVILEGES ON *.*`, ou faltar o `personal_finance_dev`, o volume é antigo: rode `docker exec personal-finance-mysql /docker-entrypoint-initdb.d/01-finance-user.sh` (ver *Volume do MySQL já existente*).
+
+**2. Conferir se o banco real está limpo.** Um volume usado antes da separação entre `personal_finance` e `personal_finance_dev` pode ter cadastros de teste. Num banco que ainda não recebeu o app, as tabelas não existem, e isso também serve.
+
+```bash
+echo "SELECT username FROM app_user; SELECT name FROM household_member; SELECT name FROM account" | docker exec -i personal-finance-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot personal_finance'
+```
+
+Se houver dados de teste, decida o que fazer antes de seguir e não apague nada sem um `scripts/backup.sh fechamento` antes (o tipo `atualizacao` guarda só os 5 últimos, e cada `atualizar.sh` gera mais um). Com `app_user` preenchido, o `APP_SECURITY_BOOTSTRAP_USERNAME` não vale: o titular só entra se o username dele já estiver na lista.
+
+**3. Entregar.** Antes, encerre o `scripts/dev.sh` e qualquer backend aberto à mão (Ctrl+C no terminal dele; o `parar.sh` não os encerra). Com a porta 8383 ocupada, o script pode anunciar sucesso com o app de desenvolvimento respondendo, e os cadastros iriam para `personal_finance_dev`. Depois, `scripts/atualizar.sh` faz o backup, constrói o backend e o front e sobe o app. Confira: o script termina em `Atualizado: ...` com o caminho do backup, `curl http://127.0.0.1:8383/actuator/health` responde `UP` e `http://localhost:3000` abre o login.
+
+**4. Criar os usuários no Keycloak.** Em `http://localhost:8180`, entre com o admin e escolha o realm `finance`. Para cada pessoa: *Users* → *Add user* (username, e-mail, nome e sobrenome) → *Credentials* → *Set password* (com *Temporary* desligado) → *Role mapping* → *Assign role*, filtrando pelos roles do client `finance-bff`. Se o usuário já existir (criado em testes anteriores), não o crie de novo: confira a senha e se ele tem, dos roles do `finance-bff`, só o da tabela (um `titular` que sobrou de testes daria à Thaisa permissão de gravar).
+
+| Pessoa | Username | Role |
+| --- | --- | --- |
+| Titular | o do `APP_SECURITY_BOOTSTRAP_USERNAME` | `titular` |
+| Thaisa | o que o titular vai informar em "Login no app" | `familiar` |
+
+**5. Cadastrar (titular).** Entre em `http://localhost:3000`, abra Cadastros e crie os membros (o seu com o seu login, o da Thaisa com o login dela), e as contas:
+
+- **Conta corrente:** agência e conta como o extrato imprime, com os dois formatos do Itaú.
+- **Dinheiro vivo:** só o nome.
+- **Cartões:** formato da fatura, fechamento, vencimento, limite, a conta corrente como pagadora e os plásticos em "+ Cartão".
+
+Confira antes de salvar: o tipo da conta não muda depois, e o login de quem já entrou fica preso ao membro.
+
+**6. Conferir o acesso da Thaisa.** Numa janela anônima, entre com o usuário dela: o app abre com o nome dela, sem Cadastros nem Configurações no menu, e `http://localhost:3000/cadastros` mostra Acesso negado.
+
+**7. Conferir sem rede.** Desligue a rede do computador, abra a aba *Network* das ferramentas do desenvolvedor, ligue *Preserve log* (sem isso o redirecionamento do login limpa a lista) e *Disable cache*, abra o app, entre e navegue: nenhuma requisição pode sair de `localhost`. No fim, religue a rede.
