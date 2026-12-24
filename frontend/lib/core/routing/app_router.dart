@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/cadastros/cadastros_page.dart';
 import '../../features/configuracoes/configuracoes_page.dart';
+import '../../features/importar/importar_page.dart';
 import '../../features/inicio/inicio_page.dart';
 import 'app_route.dart';
 import 'app_shell.dart';
@@ -32,6 +33,7 @@ GoRouter createRouter({String? initialLocation}) => GoRouter(
 
 Widget _pageOf(AppRoute route) => switch (route) {
   AppRoute.inicio => const InicioPage(),
+  AppRoute.importar => const ImportarPage(),
   AppRoute.cadastros => const CadastrosPage(),
   AppRoute.configuracoes => const ConfiguracoesPage(),
 };

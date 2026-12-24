@@ -60,14 +60,14 @@ import br.com.personal.finance.management.TestcontainersConfiguration;
 @ActiveProfiles("test")
 @Import({ TestcontainersConfiguration.class, FixedClockConfiguration.class, LoginCallbackTest.StubKeycloak.class })
 @ExtendWith(OutputCaptureExtension.class)
-class LoginCallbackTest {
+public class LoginCallbackTest {
 
 	private static final String ISSUER = "http://localhost:8180/realms/finance";
 
 	private static final String CALLBACK = "http://localhost:8383/login/oauth2/code/keycloak";
 
 	/** O que o "Keycloak" devolve no ID token da próxima troca de code. */
-	static volatile Map<String, Object> idTokenClaims = Map.of();
+	public static volatile Map<String, Object> idTokenClaims = Map.of();
 
 	@Autowired
 	MockMvc mvc;
@@ -249,7 +249,7 @@ class LoginCallbackTest {
 	}
 
 	@TestConfiguration(proxyBeanMethods = false)
-	static class StubKeycloak {
+	public static class StubKeycloak {
 
 		static final String REFRESH_TOKEN = "refresh-from-login";
 

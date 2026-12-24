@@ -50,7 +50,7 @@ import br.com.personal.finance.management.FixedClockConfiguration;
 import br.com.personal.finance.management.TestcontainersConfiguration;
 import br.com.personal.finance.management.accounts.api.AccountChange;
 import br.com.personal.finance.management.accounts.api.AccountChangeGuardPort;
-import br.com.personal.finance.management.accounts.api.ImportFormat;
+import br.com.personal.finance.management.kernel.ImportFormat;
 import br.com.personal.finance.management.security.api.Permission;
 import br.com.personal.finance.management.security.application.IdentityLinkService;
 import br.com.personal.finance.management.security.identity.AppOidcUser;

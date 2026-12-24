@@ -16,6 +16,7 @@ Finder inRail(Finder matching) =>
 final toggle = inRail(find.byIcon(Icons.menu));
 final collapse = inRail(find.byIcon(Icons.menu_open));
 final home = inRail(find.byIcon(Icons.home_outlined));
+final upload = inRail(find.byIcon(Icons.upload_file_outlined));
 final registry = inRail(find.byIcon(Icons.folder_outlined));
 final userMenu = inRail(find.byIcon(Icons.person_outline));
 
@@ -23,13 +24,16 @@ double railWidth(WidgetTester tester) =>
     tester.getSize(find.byType(AppNavigationRail)).width;
 
 void main() {
-  testWidgets('menu do titular: Início, divisor, Cadastros', (tester) async {
+  testWidgets('menu do titular: Início, Importar, divisor, Cadastros', (
+    tester,
+  ) async {
     await pumpSignedIn(tester, titular);
 
     final y = [
       for (final finder in [
         toggle,
         home,
+        upload,
         inRail(find.byType(Divider)).first,
         registry,
         inRail(find.byType(Divider)).last,
@@ -39,18 +43,19 @@ void main() {
     ];
     expect(y, orderedEquals([...y]..sort()));
     expect(inRail(find.byType(Divider)), findsNWidgets(2));
-    expect(inRail(find.byType(Icon)), findsNWidgets(4));
+    expect(inRail(find.byType(Icon)), findsNWidgets(5));
   });
 
-  testWidgets('menu do familiar: só Início', (tester) async {
+  testWidgets('menu do familiar: Início e Importar', (tester) async {
     await pumpSignedIn(tester, familiar);
 
     expect(home, findsOneWidget);
+    expect(upload, findsOneWidget);
     expect(registry, findsNothing);
     // Um único divisor, o do menu do usuário.
     expect(inRail(find.byType(Divider)), findsOneWidget);
     expect(userMenu, findsOneWidget);
-    expect(inRail(find.byType(Icon)), findsNWidgets(3));
+    expect(inRail(find.byType(Icon)), findsNWidgets(4));
   });
 
   for (final permission in [

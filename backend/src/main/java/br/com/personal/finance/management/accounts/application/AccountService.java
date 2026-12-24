@@ -22,9 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.personal.finance.management.accounts.api.AccountChange;
 import br.com.personal.finance.management.accounts.api.AccountChangeGuardPort;
-import br.com.personal.finance.management.accounts.api.AccountType;
-import br.com.personal.finance.management.accounts.api.FileType;
-import br.com.personal.finance.management.accounts.api.ImportFormat;
+import br.com.personal.finance.management.kernel.AccountType;
+import br.com.personal.finance.management.kernel.FileType;
+import br.com.personal.finance.management.kernel.ImportFormat;
 import br.com.personal.finance.management.accounts.application.AccountRejectedException.Reason;
 import br.com.personal.finance.management.accounts.domain.Account;
 import br.com.personal.finance.management.accounts.domain.AccountRepository;

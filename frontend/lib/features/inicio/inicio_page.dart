@@ -185,7 +185,7 @@ class _Steps extends StatelessWidget {
       number: 2,
       state: hasAccount ? _StepState.available : _StepState.unavailable,
       title: 'Importar',
-      // Com conta, só o destaque: a tela Importar ainda não existe.
+      // Com conta, só o destaque; o botão do passo ainda virá.
       help: hasAccount ? null : 'Disponível depois do passo 1.',
     );
     // A seta só liga os cards à vista: o leitor de tela não a lê.

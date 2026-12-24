@@ -14,3 +14,5 @@ app:
         bootstrap-username: roger-test
         keycloak:
             client-secret: ignored-in-tests
+    importing:
+        pdfbox-font-cache: target/pdfbox-fontcache
