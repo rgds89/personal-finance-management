@@ -5,6 +5,7 @@ const appTitle = 'Controle Financeiro';
 /// (AD-12).
 enum AppRoute {
   inicio(path: '/', title: 'Início'),
+  importar(path: '/importar', title: 'Importar', anyOf: {'import:write'}),
   cadastros(
     path: '/cadastros',
     title: 'Cadastros',

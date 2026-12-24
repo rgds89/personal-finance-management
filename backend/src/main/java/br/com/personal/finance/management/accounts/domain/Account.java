@@ -24,8 +24,8 @@ import jakarta.persistence.Version;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import br.com.personal.finance.management.accounts.api.AccountType;
-import br.com.personal.finance.management.accounts.api.ImportFormat;
+import br.com.personal.finance.management.kernel.AccountType;
+import br.com.personal.finance.management.kernel.ImportFormat;
 
 /** Conta, cartão, aplicação ou dinheiro vivo (modelo, 3.2). Não tem exclusão: desativar a tira dos seletores. */
 @Entity

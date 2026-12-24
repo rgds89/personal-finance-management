@@ -66,3 +66,43 @@ final class ApiFailure implements Exception {
   @override
   String toString() => 'A API respondeu $statusCode';
 }
+
+/// A recusa de uma importação (AD-7 de importação): o corpo é o da importação,
+/// em `application/json`, e não um `ProblemDetail`.
+final class ImportRejection implements Exception {
+  const ImportRejection(this.statusCode, {this.batchId, required this.reasons});
+
+  /// Nulo quando a resposta não é uma recusa de importação.
+  static ImportRejection? tryFrom(http.Response response) {
+    final contentType = response.headers['content-type'] ?? '';
+    if (!contentType.toLowerCase().startsWith('application/json')) return null;
+    try {
+      if (jsonDecode(utf8.decode(response.bodyBytes))
+          case {'status': 'FAILED', 'errors': final List<dynamic> errors} &&
+              final Map<String, dynamic> body) {
+        final reasons = [
+          for (final error in errors)
+            if (error case {'reason': final String reason}) reason,
+        ];
+        if (reasons.isEmpty) return null;
+        return ImportRejection(
+          response.statusCode,
+          batchId: body['batchId'] as int?,
+          reasons: reasons,
+        );
+      }
+    } on FormatException {
+      // Corpo que não é JSON.
+    }
+    return null;
+  }
+
+  final int statusCode;
+
+  /// Presente quando a tentativa ficou registrada no histórico.
+  final int? batchId;
+  final List<String> reasons;
+
+  @override
+  String toString() => 'Importação recusada ($statusCode)';
+}

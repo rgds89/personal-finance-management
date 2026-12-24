@@ -45,6 +45,7 @@ void main() {
     await pumpSignedIn(tester, titular, location: '/configuracoes');
     final toggle = find.byIcon(Icons.menu);
     final home = find.byIcon(Icons.home_outlined);
+    final upload = find.byIcon(Icons.upload_file_outlined);
     final registry = find.byIcon(Icons.folder_outlined);
     final step = find.widgetWithText(
       FilledButton,
@@ -55,6 +56,8 @@ void main() {
     expectFocused(tester, toggle);
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, home);
+    await press(tester, LogicalKeyboardKey.tab);
+    expectFocused(tester, upload);
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, registry);
 
@@ -81,8 +84,10 @@ void main() {
     await press(tester, LogicalKeyboardKey.enter);
     expect(currentLocation(tester), '/');
 
-    // Do Início: Cadastros, o menu do usuário no rodapé, o botão do passo 1
+    // Do Início: Importar, Cadastros, o menu do usuário no rodapé, o botão do passo 1
     // e, dando a volta, o item de recolher.
+    await press(tester, LogicalKeyboardKey.tab);
+    expectFocused(tester, upload);
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, registry);
     await press(tester, LogicalKeyboardKey.tab);
@@ -102,8 +107,8 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpSignedIn(tester, titular);
 
-    // Recolher, Início, Cadastros e o menu do usuário, antes da tela.
-    for (var i = 0; i < 5; i++) {
+    // Recolher, Início, Importar, Cadastros e o menu do usuário, antes da tela.
+    for (var i = 0; i < 6; i++) {
       await press(tester, LogicalKeyboardKey.tab);
     }
     expectFocused(
@@ -125,8 +130,10 @@ void main() {
     await press(tester, LogicalKeyboardKey.tab);
     await press(tester, LogicalKeyboardKey.tab);
     expectFocused(tester, find.byIcon(Icons.home_outlined));
-    await press(tester, LogicalKeyboardKey.tab);
-    await press(tester, LogicalKeyboardKey.tab);
+    // Importar, o menu do usuário e a volta ao Início.
+    for (var i = 0; i < 3; i++) {
+      await press(tester, LogicalKeyboardKey.tab);
+    }
     expectFocused(tester, find.text('Ir para o Início'));
 
     await press(tester, LogicalKeyboardKey.enter);

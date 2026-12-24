@@ -16,4 +16,7 @@ final Map<Resource, List<ProviderOrFamily>> resourceProviders = {
 
 /// Arquivos `*_providers.dart` que ficam fora do mapa, cada um com o motivo. Um
 /// teste falha para o arquivo que não está nem aqui nem em [resourceProviders].
-const Map<String, String> unregisteredProviderFiles = {};
+const Map<String, String> unregisteredProviderFiles = {
+  'imports_providers.dart':
+      'só o seletor de arquivo e o envio: não guarda dado do servidor',
+};

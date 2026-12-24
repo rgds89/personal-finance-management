@@ -1,0 +1,286 @@
+# import_batch, import_line e account_day_owner (modelo, seção 3.3). Dono: módulo importing.
+# A FK de card_statement_id vem na 0007 e a de resolved_by_entry_id, na 0010.
+databaseChangeLog:
+  - changeSet:
+      id: 0006-create-table-import-batch
+      author: personal-finance-management
+      changes:
+        - createTable:
+            tableName: import_batch
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: account_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_import_batch_account
+                    references: account(id)
+              - column:
+                  name: file_format
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: file_name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: file_sha256
+                  type: CHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: file_size_bytes
+                  type: INT
+              - column:
+                  name: parser_version
+                  type: VARCHAR(60)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: period_start
+                  type: DATE
+              - column:
+                  name: period_end
+                  type: DATE
+              - column:
+                  name: coverage_start
+                  type: DATE
+              - column:
+                  name: coverage_end
+                  type: DATE
+              - column:
+                  name: card_statement_id
+                  type: BIGINT
+              - column:
+                  name: status
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: error_message
+                  type: TEXT
+              - column:
+                  name: lines_total
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: lines_imported
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: lines_duplicate
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: lines_error
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reconciliation_status
+                  type: VARCHAR(30)
+              - column:
+                  name: reconciliation_difference
+                  type: DECIMAL(15,2)
+              - column:
+                  name: imported_by_user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_import_batch_imported_by
+                    references: app_user(id)
+              - column:
+                  name: started_at
+                  type: DATETIME(6)
+              - column:
+                  name: finished_at
+                  type: DATETIME(6)
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: resolved_at
+                  type: DATETIME(6)
+              - column:
+                  name: resolved_by_entry_id
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_import_batch_created_by
+                    references: app_user(id)
+              - column:
+                  name: updated_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_import_batch_updated_by
+                    references: app_user(id)
+        - createIndex:
+            tableName: import_batch
+            indexName: ix_import_batch_account_sha256
+            columns:
+              - column:
+                  name: account_id
+              - column:
+                  name: file_sha256
+        - createTable:
+            tableName: import_line
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: import_batch_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_import_line_batch
+                    references: import_batch(id)
+              - column:
+                  name: line_number
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: section
+                  type: VARCHAR(40)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: raw_text
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: parsed_date
+                  type: DATE
+              - column:
+                  name: parsed_description
+                  type: VARCHAR(255)
+              - column:
+                  name: parsed_amount
+                  type: DECIMAL(15,2)
+              - column:
+                  name: status
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: error_message
+                  type: VARCHAR(500)
+              - column:
+                  name: created_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_import_line_created_by
+                    references: app_user(id)
+              - column:
+                  name: updated_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_import_line_updated_by
+                    references: app_user(id)
+        - createTable:
+            tableName: account_day_owner
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: account_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_account_day_owner_account
+                    references: account(id)
+              - column:
+                  name: day
+                  type: DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: format
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: import_batch_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_account_day_owner_batch
+                    references: import_batch(id)
+              - column:
+                  name: created_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_account_day_owner_created_by
+                    references: app_user(id)
+              - column:
+                  name: updated_by_user_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_account_day_owner_updated_by
+                    references: app_user(id)
+        - addUniqueConstraint:
+            tableName: account_day_owner
+            columnNames: account_id, day
+            constraintName: uk_account_day_owner_day

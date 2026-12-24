@@ -3,6 +3,10 @@
 @TestOn('browser')
 library;
 
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+import 'dart:typed_data';
+
 import 'package:finance_app/core/api/api_client.dart';
 import 'package:finance_app/core/api/platform.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,5 +59,46 @@ void main() {
     saveRoute('/cadastros');
     expect(api.takeSavedRoute(), '/cadastros');
     expect(readSavedRoute(), isNull);
+  });
+
+  // Sem diálogo no teste: o `click` do seletor é trocado por uma escolha.
+  Future<PickedFile?> pickWith(void Function(web.HTMLInputElement) act) async {
+    final prototype =
+        (globalContext['HTMLInputElement']! as JSObject)['prototype']!
+            as JSObject;
+    prototype['click'] = ((web.HTMLInputElement input) => act(
+      input,
+    )).toJSCaptureThis;
+    addTearDown(() => prototype.delete('click'.toJS));
+    return pickFile(accept: '.pdf,.ofx');
+  }
+
+  test('o seletor devolve o nome e os bytes escolhidos', () async {
+    final picked = await pickWith((input) {
+      expect(input.type, 'file');
+      expect(input.accept, '.pdf,.ofx');
+      final chosen = web.DataTransfer()
+        ..items.add(
+          web.File(
+            [
+              Uint8List.fromList([37, 80, 68, 70]).toJS,
+            ].toJS,
+            'extrato.pdf',
+          ),
+        );
+      input.files = chosen.files;
+      input.dispatchEvent(web.Event('change'));
+    });
+
+    expect(picked!.name, 'extrato.pdf');
+    expect(picked.bytes, [37, 80, 68, 70]);
+  });
+
+  test('o seletor cancelado não devolve nada', () async {
+    final picked = await pickWith(
+      (input) => input.dispatchEvent(web.Event('cancel')),
+    );
+
+    expect(picked, isNull);
   });
 }

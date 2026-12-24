@@ -330,6 +330,27 @@ final class ArchitectureRules {
 		});
 	}
 
+	/** AD-11 de importação: o PDF é aberto dos bytes, e o PDFBox não usa armazenamento em disco. */
+	ArchRule pdfStaysInMemory() {
+		return rule("não abrir PDF por arquivo nem usar o armazenamento em disco do PDFBox em importing", (clazz, events) -> {
+			if (!topPackage(clazz).equals("importing")) {
+				return;
+			}
+			for (JavaAccess<?> access : clazz.getCodeUnitAccessesFromSelf()) {
+				String owner = access.getTargetOwner().getName();
+				String name = access.getName();
+				boolean loadsFromFile = owner.equals("org.apache.pdfbox.Loader") && name.equals("loadPDF")
+						&& access.getTarget() instanceof CodeUnitAccessTarget target
+						&& target.getRawParameterTypes().get(0).getName().equals("java.io.File");
+				if (loadsFromFile || owner.equals("org.apache.pdfbox.io.RandomAccessReadBufferedFile")
+						|| Set.of("setupTempFileOnly", "setupMixed", "createTempFileOnlyStreamCache").contains(name)
+								&& owner.startsWith("org.apache.pdfbox.")) {
+					violation(events, clazz, "PDF em disco: " + access.getDescription());
+				}
+			}
+		});
+	}
+
 	/** AD-9: fora do platform, "agora" só a partir do {@code Clock} injetado. */
 	ArchRule timeOnlyFromTheClock() {
 		return rule("obter data e hora só pelo Clock (AD-9)", (clazz, events) -> {

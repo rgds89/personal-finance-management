@@ -5,8 +5,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
-import br.com.personal.finance.management.accounts.api.AccountType;
-import br.com.personal.finance.management.accounts.api.ImportFormat;
+import br.com.personal.finance.management.kernel.AccountType;
+import br.com.personal.finance.management.kernel.ImportFormat;
 
 /** O que se quer numa conta, nova ou já criada. Componente nulo não muda; {@code cards} é a lista completa. */
 public record AccountData(String name, AccountType type, Patch<String> institution, Patch<Long> holderMemberId,

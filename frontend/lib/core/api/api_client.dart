@@ -109,6 +109,8 @@ class ApiClient {
     Map<String, String> fields = const {},
     required List<UploadFile> files,
   }) => _call(
+    // Só o upload de importação tem o seu próprio corpo de erro.
+    rejectsImports: path.startsWith('/api/imports'),
     () => http.MultipartRequest('POST', _uri(path))
       ..fields.addAll(fields)
       ..files.addAll([
@@ -172,6 +174,7 @@ class ApiClient {
   Future<Object?> _call(
     http.BaseRequest Function() build, {
     bool loginOnExpiry = true,
+    bool rejectsImports = false,
   }) async {
     var response = await _send(build, loginOnExpiry: loginOnExpiry);
     if (response.statusCode == 403 &&
@@ -180,6 +183,11 @@ class ApiClient {
       response = await _send(build, loginOnExpiry: loginOnExpiry);
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (rejectsImports) {
+        if (ImportRejection.tryFrom(response) case final rejection?) {
+          throw rejection;
+        }
+      }
       throw ApiFailure.from(response);
     }
     return response.bodyBytes.isEmpty ? null : _json(response);

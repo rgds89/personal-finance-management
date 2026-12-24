@@ -43,6 +43,8 @@ class ArchitectureRulesViolationTest {
 						"NamedNativeEntry", "DataSourceInApplication", "RawConnection", "NativeAnnotationRepository",
 						"StoredProcedureCall", "PlatformJdbc", "KernelJdbc", "RawStatement", "RawPreparedStatement", "DriverLookup", "NativeMutation",
 						"NamedNativeEntries", "HibernateNativeEntry", "HibernateNativeEntries"),
+				violation("pdfdisk", ArchitectureRules::pdfStaysInMemory, "LoadsFromFile", "ReadsBufferedFile",
+						"TempFileOnly", "MixedMemory", "TempFileCache"),
 				violation("events", ArchitectureRules::noApplicationEvents, "Publisher", "ContextPublisher",
 						"LedgerEvent", "CommitListener", "ModuleListener", "AggregateRoot", "ListenerHolder", "PayloadHolder", "DomainEventSource"),
 				violation("transactions", ArchitectureRules::transactionsOnlyInApplication, "TransactionalController",

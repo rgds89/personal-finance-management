@@ -4,8 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-import br.com.personal.finance.management.accounts.api.AccountType;
-import br.com.personal.finance.management.accounts.api.ImportFormat;
+import br.com.personal.finance.management.kernel.AccountType;
+import br.com.personal.finance.management.kernel.ImportFormat;
 import br.com.personal.finance.management.accounts.application.AccountView;
 
 /** Dinheiro vai como texto decimal com duas casas (AD-6 do sistema). */

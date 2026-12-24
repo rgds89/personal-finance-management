@@ -1,4 +1,4 @@
-package br.com.personal.finance.management.accounts.api;
+package br.com.personal.finance.management.kernel;
 
 /** Os formatos de arquivo que o app sabe ler. Cada um vale para um tipo de conta. */
 public enum ImportFormat {

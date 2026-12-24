@@ -2,6 +2,9 @@ server:
     port: 8383
     # O backend roda no host e só atende a própria máquina (AD-13).
     address: 127.0.0.1
+    tomcat:
+        # O 413 do upload só chega ao navegador se o Tomcat engolir o resto do envio (AD-7 do sistema).
+        max-swallow-size: 100MB
     servlet:
         session:
             # Sessão em memória: 30 minutos sem requisição; persistent=false impede o devtools de gravá-la (AD-5).
@@ -23,6 +26,14 @@ management:
 spring:
     application:
         name: personal-finance-management
+    servlet:
+        multipart:
+            # Arquivo e senha só em memória (AD-11 de importação): o limiar igual ao máximo nunca vai a disco.
+            max-file-size: 20MB
+            file-size-threshold: 20MB
+            max-request-size: 21MB
+            # A falha do multipart nasce no controller, e o advice dele responde no formato da importação.
+            resolve-lazily: true
     config:
         # Carrega o .env da raiz do projeto (funciona rodando a partir da raiz ou de backend/)
         import: optional:file:.env[.properties],optional:file:../.env[.properties]
@@ -43,6 +54,11 @@ spring:
             hibernate:
                 jdbc:
                     time_zone: ${TZ:America/Sao_Paulo}
+logging:
+    level:
+        # Os avisos do PDFBox e do FontBox podem trazer texto do arquivo (AD-11 de importação).
+        org.apache.pdfbox: "off"
+        org.apache.fontbox: "off"
 app:
     backend-url: http://localhost:8383
     jobs:

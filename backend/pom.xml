@@ -56,6 +56,13 @@
 			<optional>true</optional>
 		</dependency>
 
+		<!-- Texto do PDF, só em memória (AD-11 de importação). -->
+		<dependency>
+			<groupId>org.apache.pdfbox</groupId>
+			<artifactId>pdfbox</artifactId>
+			<version>3.0.8</version>
+		</dependency>
+
 		<dependency>
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>

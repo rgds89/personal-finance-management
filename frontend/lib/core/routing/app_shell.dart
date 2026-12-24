@@ -19,7 +19,10 @@ import 'app_route.dart';
 
 /// Os grupos do menu, separados por divisor. Só entra tela que existe.
 const _menu = [
-  [(route: AppRoute.inicio, icon: Icons.home_outlined)],
+  [
+    (route: AppRoute.inicio, icon: Icons.home_outlined),
+    (route: AppRoute.importar, icon: Icons.upload_file_outlined),
+  ],
   [(route: AppRoute.cadastros, icon: Icons.folder_outlined)],
 ];
 

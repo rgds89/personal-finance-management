@@ -13,8 +13,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import br.com.personal.finance.management.accounts.api.AccountType;
-import br.com.personal.finance.management.accounts.api.ImportFormat;
+import br.com.personal.finance.management.kernel.AccountType;
+import br.com.personal.finance.management.kernel.ImportFormat;
 import br.com.personal.finance.management.accounts.application.AccountData;
 import br.com.personal.finance.management.accounts.application.Patch;
 

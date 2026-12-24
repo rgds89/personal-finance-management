@@ -74,6 +74,11 @@ class ModuleBoundariesTest {
 	}
 
 	@Test
+	void thePdfStaysInMemory() {
+		this.rules.pdfStaysInMemory().check(PRODUCTION);
+	}
+
+	@Test
 	void sqlStaysInInsightsAndPersistence() {
 		this.rules.sqlOnlyInInsightsAndPersistence().check(PRODUCTION);
 	}

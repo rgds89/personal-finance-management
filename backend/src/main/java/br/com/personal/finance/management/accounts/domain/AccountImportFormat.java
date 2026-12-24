@@ -15,8 +15,8 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import br.com.personal.finance.management.accounts.api.FileType;
-import br.com.personal.finance.management.accounts.api.ImportFormat;
+import br.com.personal.finance.management.kernel.FileType;
+import br.com.personal.finance.management.kernel.ImportFormat;
 
 /** Um formato que a conta aceita. A UK por {@code file_type} deixa no máximo um por tipo de arquivo. */
 @Entity
